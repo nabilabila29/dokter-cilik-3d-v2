@@ -1,0 +1,2985 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Dokter Cilik 3D — Misi Diagnosis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --teal:#16A085;
+  --teal-600:#128B73;
+  --teal-700:#0E705D;
+  --teal-soft:#E7F6F3;
+  --sky:#55C3E8;
+  --sky-600:#2EA3CC;
+  --sky-soft:#EBF7FC;
+  --cream:#F7FAFC;
+  --canvas-bg:#D9EDF7;
+  --surface:#FFFFFF;
+  --glass:rgba(255,255,255,0.84);
+  --glass-strong:rgba(255,255,255,0.94);
+  --navy:#183B56;
+  --navy-soft:#2D516B;
+  --slate:#556F82;
+  --muted:#8098A8;
+  --yellow:#FFC857;
+  --yellow-600:#E2A220;
+  --yellow-soft:#FFF8E6;
+  --green:#35B779;
+  --green-soft:#E7F8F0;
+  --coral:#F06B6B;
+  --coral-soft:#FEF0F0;
+  --line:rgba(24,59,86,0.085);
+  --line-strong:rgba(24,59,86,0.14);
+  --shadow-xs:0 1px 2px rgba(24,59,86,0.06);
+  --shadow-sm:0 4px 14px -2px rgba(24,59,86,0.09), 0 1px 3px rgba(24,59,86,0.05);
+  --shadow-md:0 12px 30px -6px rgba(24,59,86,0.14), 0 2px 6px rgba(24,59,86,0.06);
+  --shadow-lg:0 28px 64px -12px rgba(15,43,66,0.32), 0 4px 14px rgba(15,43,66,0.08);
+  --font-display:'Fredoka','Plus Jakarta Sans',system-ui,sans-serif;
+  --font-ui:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;padding:0;width:100%;height:100%;overflow:hidden;
+  background:var(--canvas-bg);font-family:var(--font-ui);color:var(--navy);
+  -webkit-font-smoothing:antialiased;user-select:none;
+}
+button,input{font-family:inherit}
+svg.ico{width:18px;height:18px;flex-shrink:0;display:block}
+svg.ico-sm{width:15px;height:15px}
+svg.ico-lg{width:21px;height:21px}
+
+/* Fullscreen 3D Viewport + subtle cinematic vignette */
+#scene{position:fixed;inset:0;z-index:0;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+.viewport-vignette{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at 52% 46%, rgba(24,59,86,0) 56%, rgba(24,59,86,0.11) 100%);
+}
+
+/* Base Screens */
+.screen{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .42s cubic-bezier(.22,1,.36,1);
+}
+.screen.active{opacity:1;pointer-events:auto}
+
+/* Refined Commercial Buttons */
+.btn{
+  appearance:none;border:0;cursor:pointer;position:relative;overflow:hidden;
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  border-radius:14px;padding:12px 22px;font-weight:700;font-size:.94rem;letter-spacing:-.005em;
+  color:#fff;
+  background:linear-gradient(180deg,#19AE91 0%,var(--teal) 100%);
+  box-shadow:0 1px 0 rgba(255,255,255,0.28) inset, 0 -1px 0 rgba(0,0,0,0.12) inset, 0 10px 22px -6px rgba(22,160,133,0.48), 0 2px 5px rgba(22,160,133,0.22);
+  transition:transform .16s cubic-bezier(.22,1,.36,1), box-shadow .16s ease, filter .16s ease;
+}
+.btn::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,0.24) 50%,transparent 70%);
+  transform:translateX(-110%);transition:transform .55s ease;
+}
+.btn:hover:not(:disabled)::after{transform:translateX(110%)}
+.btn:hover:not(:disabled){
+  transform:translateY(-1.5px);filter:brightness(1.03);
+  box-shadow:0 1px 0 rgba(255,255,255,0.34) inset, 0 14px 28px -6px rgba(22,160,133,0.52), 0 4px 8px rgba(22,160,133,0.22);
+}
+.btn:active:not(:disabled){transform:translateY(1px);filter:brightness(.98)}
+.btn:disabled{
+  opacity:.52;cursor:not-allowed;filter:grayscale(.35);
+  background:#A8BAC6;box-shadow:none;
+}
+
+.btn-lg{padding:14px 26px;font-size:.98rem;border-radius:16px}
+.btn-sm{padding:8px 14px;font-size:.82rem;border-radius:11px;gap:7px}
+.btn-icon{
+  width:38px;height:38px;padding:0;border-radius:11px;
+}
+
+.btn-sky{
+  background:linear-gradient(180deg,#5CC7EB 0%,var(--sky-600) 100%);
+  box-shadow:0 1px 0 rgba(255,255,255,0.32) inset, 0 10px 22px -6px rgba(46,163,204,0.44), 0 2px 5px rgba(46,163,204,0.2);
+}
+.btn-sky:hover:not(:disabled){
+  box-shadow:0 1px 0 rgba(255,255,255,0.38) inset, 0 14px 26px -6px rgba(46,163,204,0.48), 0 4px 8px rgba(46,163,204,0.22);
+}
+
+.btn-gold{
+  color:var(--navy);
+  background:linear-gradient(180deg,#FFD374 0%,var(--yellow) 100%);
+  box-shadow:0 1px 0 rgba(255,255,255,0.48) inset, 0 -1px 0 rgba(160,108,0,0.16) inset, 0 10px 24px -6px rgba(226,162,32,0.45);
+}
+.btn-gold:hover:not(:disabled){
+  box-shadow:0 1px 0 rgba(255,255,255,0.54) inset, 0 14px 28px -6px rgba(226,162,32,0.52);
+}
+
+.btn-ghost{
+  color:var(--navy);
+  background:var(--glass-strong);
+  border:1px solid var(--line-strong);
+  backdrop-filter:blur(14px);
+  box-shadow:0 1px 0 rgba(255,255,255,0.8) inset, var(--shadow-sm);
+}
+.btn-ghost::after{display:none}
+.btn-ghost:hover:not(:disabled){
+  background:#fff;border-color:rgba(24,59,86,0.2);
+  box-shadow:0 1px 0 #fff inset, var(--shadow-md);
+}
+
+.btn-navy{
+  color:#fff;
+  background:linear-gradient(180deg,#234F70 0%,var(--navy) 100%);
+  box-shadow:0 1px 0 rgba(255,255,255,0.16) inset, 0 12px 26px -6px rgba(24,59,86,0.46);
+}
+
+/* Badges & Labels */
+.eyebrow{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:.69rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-600);
+}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
+  font-size:.70rem;font-weight:700;letter-spacing:.015em;
+}
+.badge-easy{background:var(--green-soft);color:#1B7C4D}
+.badge-medium{background:var(--yellow-soft);color:#9B6500}
+.badge-hard{background:var(--coral-soft);color:#BF3B3B}
+.badge-teal{background:var(--teal-soft);color:var(--teal-700)}
+.badge-sky{background:var(--sky-soft);color:#1A7799}
+
+/* Brand Lockup */
+.brand-lockup{display:inline-flex;align-items:center;gap:11px}
+.brand-mark{
+  width:42px;height:42px;border-radius:13px;flex-shrink:0;
+  background:linear-gradient(145deg,#1EB99A,var(--teal-600));
+  display:grid;place-items:center;
+  box-shadow:0 1px 0 rgba(255,255,255,0.34) inset, 0 8px 18px -4px rgba(22,160,133,0.42);
+}
+.brand-copy{display:flex;flex-direction:column;line-height:1.1}
+.brand-copy strong{font-family:var(--font-display);font-size:1.02rem;font-weight:700;color:var(--navy);letter-spacing:-.01em}
+.brand-copy span{font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--teal-600);margin-top:1px}
+
+/* Loading Screen */
+#loadingScreen{
+  z-index:40;flex-direction:column;gap:20px;padding:24px;text-align:center;
+  background:radial-gradient(circle at 50% 35%, #FFFFFF 0%, #EAF5FA 55%, #DFEFEA 100%);
+}
+.loader-emblem{
+  width:78px;height:78px;border-radius:24px;
+  background:linear-gradient(145deg,#1DB99A,var(--teal-600));
+  display:grid;place-items:center;
+  box-shadow:0 1px 0 rgba(255,255,255,0.35) inset, 0 20px 44px -10px rgba(22,160,133,0.44);
+  animation:gentleFloat 2.1s ease-in-out infinite;
+}
+.loader-track{width:210px;height:6px;border-radius:999px;background:rgba(24,59,86,0.08);overflow:hidden}
+.loader-track span{
+  display:block;height:100%;width:42%;border-radius:999px;
+  background:linear-gradient(90deg,var(--sky),var(--teal));
+  animation:loaderSlide 1.35s cubic-bezier(.4,0,.2,1) infinite;
+}
+@keyframes loaderSlide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@keyframes gentleFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+
+.error-fallback{
+  max-width:410px;background:#fff;padding:26px;border-radius:20px;
+  border:1px solid var(--line);box-shadow:var(--shadow-md);display:none;text-align:center;
+}
+
+/* ============================================================================
+   START SCREEN (EDITORIAL COMMERCIAL TITLE SCREEN OVER 3D CLINIC)
+============================================================================ */
+#startScreen{
+  z-index:10;justify-content:flex-start;padding:clamp(22px,4.5vw,60px);
+  background:linear-gradient(96deg,
+    rgba(247,250,252,0.92) 0%,
+    rgba(247,250,252,0.74) 36%,
+    rgba(247,250,252,0.14) 68%,
+    rgba(247,250,252,0) 100%);
+}
+.hero-topbar{
+  position:absolute;top:20px;left:clamp(22px,4.5vw,60px);right:24px;
+  display:flex;align-items:center;justify-content:space-between;pointer-events:none;
+}
+.hero-topbar > *{pointer-events:auto}
+
+.hero-content{
+  width:min(500px,100%);display:flex;flex-direction:column;align-items:flex-start;
+  gap:16px;margin-top:24px;animation:fadeUp .65s cubic-bezier(.22,1,.36,1) both;
+}
+.hero-kicker{
+  display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;
+  background:rgba(255,255,255,0.88);border:1px solid var(--line);
+  backdrop-filter:blur(10px);box-shadow:var(--shadow-xs);
+  font-size:.72rem;font-weight:700;color:var(--navy-soft);letter-spacing:.03em;
+}
+.hero-kicker .live-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 0 4px rgba(53,183,121,0.18);animation:pulseDot 2s infinite;
+}
+@keyframes pulseDot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.2);opacity:.85}}
+
+.hero-title{
+  margin:0;font-family:var(--font-display);font-weight:700;letter-spacing:-.025em;
+  font-size:clamp(2.5rem,5.4vw,4.15rem);line-height:1.01;color:var(--navy);
+}
+.hero-title .sub-title{
+  display:block;font-size:.58em;font-weight:600;margin-top:6px;letter-spacing:-.015em;
+  background:linear-gradient(120deg,var(--teal-600) 0%,var(--sky-600) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero-desc{
+  margin:0;font-size:clamp(.96rem,1.45vw,1.08rem);line-height:1.62;
+  color:var(--slate);font-weight:500;max-width:410px;
+}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+.hero-meta-strip{
+  display:flex;align-items:center;gap:14px;margin-top:10px;padding-top:14px;
+  border-top:1px solid var(--line);font-size:.78rem;font-weight:700;color:var(--navy-soft);
+}
+.hero-meta-strip .sep{width:3px;height:3px;border-radius:50%;background:var(--muted)}
+
+.hero-bottom-left{
+  position:absolute;left:clamp(22px,4.5vw,60px);bottom:20px;
+  font-size:.72rem;font-weight:600;color:var(--slate);opacity:.85;
+}
+.hero-orbit-hint{
+  position:absolute;right:24px;bottom:20px;
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--glass);backdrop-filter:blur(12px);
+  border:1px solid var(--line);border-radius:999px;padding:7px 14px;
+  font-size:.74rem;font-weight:600;color:var(--navy-soft);box-shadow:var(--shadow-xs);
+}
+
+/* ============================================================================
+   MISSION HUB (EDITORIAL CASE SELECTOR WITH PROGRESS STEPPER)
+============================================================================ */
+#missionScreen{
+  z-index:9;flex-direction:column;justify-content:flex-start;overflow-y:auto;
+  padding:22px 20px 36px;
+  background:linear-gradient(160deg,rgba(235,246,252,0.88) 0%,rgba(247,250,252,0.88) 50%,rgba(232,246,242,0.90) 100%);
+  backdrop-filter:blur(16px) saturate(140%);
+}
+.hub-shell{width:min(1060px,100%);margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.hub-nav{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+  background:var(--glass-strong);border:1px solid var(--line);border-radius:18px;
+  padding:11px 16px;box-shadow:var(--shadow-sm);
+}
+.hub-nav-right{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.metric-pill{
+  display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:10px;
+  background:var(--cream);border:1px solid var(--line);
+  font-size:.82rem;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums;
+}
+.metric-pill.gold{background:var(--yellow-soft);border-color:rgba(226,162,32,0.22);color:#7E5200}
+
+.hub-hero{
+  display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding:2px 2px 0;
+}
+.hub-hero h1{
+  margin:4px 0 6px;font-family:var(--font-display);font-weight:700;letter-spacing:-.02em;
+  font-size:clamp(1.75rem,3.2vw,2.35rem);line-height:1.1;color:var(--navy);
+}
+.hub-hero h1 span{color:var(--teal)}
+.hub-hero p{margin:0;color:var(--slate);font-weight:500;font-size:.92rem;max-width:540px;line-height:1.5}
+
+/* Visual Sequential Stepper */
+.mission-stepper{
+  display:flex;align-items:center;gap:0;width:100%;max-width:440px;
+  padding:10px 14px;border-radius:14px;background:var(--glass-strong);border:1px solid var(--line);
+}
+.step-node{display:flex;align-items:center;gap:7px;font-size:.73rem;font-weight:700;color:var(--muted);white-space:nowrap}
+.step-dot{
+  width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+  background:#EBF1F4;color:var(--muted);font-size:.72rem;font-weight:800;border:1.5px solid transparent;
+}
+.step-node.active{color:var(--navy)}
+.step-node.active .step-dot{background:var(--teal-soft);color:var(--teal-700);border-color:var(--teal)}
+.step-node.done{color:var(--teal-700)}
+.step-node.done .step-dot{background:var(--green);color:#fff}
+.step-rail{flex:1;height:2px;margin:0 10px;border-radius:2px;background:#DFE8ED;overflow:hidden}
+.step-rail.filled{background:linear-gradient(90deg,var(--green),var(--teal))}
+
+/* Mission Cards */
+.mission-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.mission-card{
+  position:relative;display:flex;flex-direction:column;gap:12px;
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:22px;padding:16px;box-shadow:var(--shadow-sm);
+  transition:transform .24s cubic-bezier(.22,1,.36,1), box-shadow .24s ease, border-color .24s ease;
+  overflow:hidden;
+}
+.mission-card:hover:not(.locked){
+  transform:translateY(-4px);border-color:rgba(22,160,133,0.34);
+  box-shadow:0 20px 42px -12px rgba(24,59,86,0.18), 0 0 0 3px rgba(22,160,133,0.08);
+}
+.mission-card.locked{background:rgba(242,246,249,0.82);border-style:dashed;border-color:rgba(24,59,86,0.16)}
+.mission-art{
+  position:relative;height:142px;border-radius:16px;
+  display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;overflow:hidden;
+  background:
+    radial-gradient(circle at 80% 18%, rgba(255,255,255,0.75) 0%, transparent 45%),
+    linear-gradient(155deg,#E7F7FA 0%,#E4F5F0 100%);
+  border:1px solid rgba(24,59,86,0.04);
+}
+.mission-card.med .mission-art{
+  background:
+    radial-gradient(circle at 80% 18%, rgba(255,255,255,0.75) 0%, transparent 45%),
+    linear-gradient(155deg,#FFF6E0 0%,#EBF7FC 100%);
+}
+.mission-card.hard .mission-art{
+  background:
+    radial-gradient(circle at 80% 18%, rgba(255,255,255,0.75) 0%, transparent 45%),
+    linear-gradient(155deg,#FDEEEF 0%,#EDF0FC 100%);
+}
+.mission-art::before{
+  content:"+";position:absolute;top:-18px;left:12px;font-family:var(--font-display);
+  font-size:6.2rem;font-weight:700;color:rgba(255,255,255,0.52);pointer-events:none;line-height:1;
+}
+.mission-art svg{height:126px;width:auto;position:relative;z-index:1;filter:drop-shadow(0 10px 16px rgba(24,59,86,0.14))}
+.card-lock-veil{
+  position:absolute;inset:0;z-index:2;
+  background:rgba(24,59,86,0.34);backdrop-filter:blur(4px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#fff;
+  font-size:.74rem;font-weight:700;letter-spacing:.02em;
+}
+.card-lock-circle{
+  width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,0.22);
+  border:1px solid rgba(255,255,255,0.38);display:grid;place-items:center;
+}
+.card-done-pill{
+  position:absolute;top:10px;right:10px;z-index:2;
+  display:inline-flex;align-items:center;gap:4px;
+  padding:4px 9px;border-radius:999px;background:var(--green);color:#fff;
+  font-size:.69rem;font-weight:700;box-shadow:0 4px 10px rgba(53,183,121,0.35);
+}
+.mission-top-meta{display:flex;align-items:center;justify-content:space-between}
+.mission-index{font-size:.69rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.mission-card h3{margin:0;font-family:var(--font-display);font-size:1.22rem;font-weight:600;color:var(--navy);line-height:1.18}
+.mission-patient-line{
+  display:inline-flex;align-items:center;gap:5px;font-size:.78rem;font-weight:700;color:var(--teal-700);margin-top:-6px;
+}
+.mission-card p{margin:0;font-size:.83rem;line-height:1.5;color:var(--slate);font-weight:500;flex:1}
+.focus-list{display:flex;flex-wrap:wrap;gap:5px}
+.focus-chip{
+  font-size:.69rem;font-weight:700;padding:3px 8px;border-radius:7px;
+  background:var(--cream);border:1px solid var(--line);color:var(--navy-soft);
+}
+.mission-score-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 11px;border-radius:11px;background:var(--cream);border:1px solid var(--line);
+  font-size:.79rem;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums;
+}
+.mission-score-bar.done{background:var(--green-soft);border-color:rgba(53,183,121,0.24);color:#1A7548}
+.hub-footer{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+  padding-top:4px;font-size:.76rem;font-weight:600;color:var(--slate);
+}
+
+/* ============================================================================
+   GAMEPLAY HUD (MINIMAL, HIGH-CRAFT, NON-INTRUSIVE)
+============================================================================ */
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none;display:none}
+.hud-top{
+  position:absolute;top:14px;left:14px;right:14px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.hud-cluster{display:flex;align-items:center;gap:8px;pointer-events:auto;flex-wrap:wrap}
+.hud-card{
+  display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 14px;
+  border-radius:13px;background:var(--glass);backdrop-filter:blur(16px) saturate(150%);
+  border:1px solid rgba(255,255,255,0.85);box-shadow:0 1px 0 rgba(255,255,255,0.7) inset, var(--shadow-sm);
+}
+.hud-avatar-mini{
+  width:28px;height:28px;border-radius:9px;background:var(--teal-soft);
+  border:1px solid rgba(22,160,133,0.18);display:grid;place-items:center;color:var(--teal-700);
+}
+.hud-doc-meta{display:flex;flex-direction:column;line-height:1.1}
+.hud-doc-meta small{font-size:.60rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-600)}
+.hud-doc-meta strong{font-size:.82rem;font-weight:700;color:var(--navy)}
+.hud-score-val{font-family:var(--font-display);font-size:1.02rem;font-weight:600;color:var(--navy);font-variant-numeric:tabular-nums}
+.hud-score-val small{font-family:var(--font-ui);font-size:.73rem;font-weight:600;color:var(--muted)}
+.star-dot{color:var(--yellow-600);display:grid;place-items:center}
+
+/* Left Clinical Case Panel */
+#examPanel{
+  position:absolute;left:14px;top:70px;width:min(286px,calc(100vw - 28px));
+  max-height:calc(100vh - 150px);display:flex;flex-direction:column;gap:11px;
+  border-radius:18px;padding:14px;
+  background:var(--glass);backdrop-filter:blur(18px) saturate(155%);
+  border:1px solid rgba(255,255,255,0.88);
+  box-shadow:0 1px 0 rgba(255,255,255,0.75) inset, var(--shadow-md);
+  pointer-events:auto;transition:transform .28s ease, opacity .28s ease;
+}
+#examPanel.collapsed .panel-body{display:none}
+.panel-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.panel-header h2{margin:2px 0 0;font-family:var(--font-display);font-size:1.14rem;font-weight:600;color:var(--navy);line-height:1.15}
+.collapse-btn{
+  display:none;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);
+  background:#fff;color:var(--navy);cursor:pointer;place-items:center;
+}
+.panel-body{display:flex;flex-direction:column;gap:10px;overflow-y:auto;padding-right:1px}
+.patient-mini-row{
+  display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:12px;
+  background:rgba(255,255,255,0.76);border:1px solid var(--line);
+}
+.patient-mini-thumb{
+  width:34px;height:34px;border-radius:10px;overflow:hidden;flex-shrink:0;
+  background:var(--sky-soft);display:flex;align-items:flex-end;justify-content:center;
+}
+.patient-mini-thumb svg{width:32px;height:32px}
+.patient-mini-info{display:flex;flex-direction:column;line-height:1.18}
+.patient-mini-info small{font-size:.63rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.patient-mini-info strong{font-size:.82rem;font-weight:700;color:var(--navy)}
+.case-desc{margin:0;font-size:.77rem;line-height:1.45;color:var(--slate);font-weight:500}
+
+.prog-label{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:.72rem;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums;
+}
+.prog-track{height:7px;border-radius:999px;background:rgba(24,59,86,0.09);overflow:hidden;margin-top:5px}
+.prog-track span{
+  display:block;height:100%;width:0%;border-radius:999px;
+  background:linear-gradient(90deg,var(--sky) 0%,var(--teal) 100%);
+  transition:width .42s cubic-bezier(.22,1,.36,1);
+}
+
+.task-list{display:grid;gap:5px}
+.task-item{
+  display:flex;align-items:center;gap:9px;padding:7.5px 9px;border-radius:11px;
+  background:rgba(255,255,255,0.60);border:1px solid transparent;
+  font-size:.76rem;font-weight:600;color:var(--slate);transition:all .22s ease;
+}
+.task-num{
+  width:22px;height:22px;border-radius:7px;flex-shrink:0;
+  display:grid;place-items:center;font-size:.70rem;font-weight:800;
+  background:#E9F0F4;color:var(--slate);
+}
+.task-copy{flex:1;min-width:0;line-height:1.28}
+.task-copy small{display:block;font-size:.64rem;font-weight:700;color:var(--teal-600);margin-top:1px}
+.task-item.next{
+  background:#fff;border-color:rgba(22,160,133,0.34);color:var(--navy);font-weight:700;
+  box-shadow:0 4px 12px -4px rgba(22,160,133,0.22);
+}
+.task-item.next .task-num{background:var(--teal-soft);color:var(--teal-700)}
+.task-item.done{
+  background:var(--green-soft);border-color:rgba(53,183,121,0.22);color:#176B42;font-weight:700;
+}
+.task-item.done .task-num{background:var(--green);color:#fff}
+.task-item.pop{animation:taskPop .36s cubic-bezier(.22,1,.36,1)}
+@keyframes taskPop{0%{transform:scale(.95)}55%{transform:scale(1.02)}100%{transform:scale(1)}}
+
+/* Floating Clue Feedback Toast-Card */
+#clueBanner{
+  position:absolute;top:70px;left:50%;transform:translateX(-50%) translateY(-14px);
+  max-width:min(420px,calc(100vw - 32px));display:flex;align-items:center;gap:11px;
+  padding:10px 15px;border-radius:14px;background:rgba(255,255,255,0.96);
+  border:1px solid rgba(22,160,133,0.26);box-shadow:var(--shadow-md);
+  opacity:0;pointer-events:none;transition:opacity .26s ease, transform .26s cubic-bezier(.22,1,.36,1);z-index:8;
+}
+#clueBanner.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.clue-badge{
+  width:34px;height:34px;border-radius:10px;background:var(--teal-soft);color:var(--teal-700);
+  display:grid;place-items:center;font-weight:800;font-size:.70rem;flex-shrink:0;
+}
+.clue-copy small{display:block;font-size:.63rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--teal-600)}
+.clue-copy strong{display:block;font-size:.84rem;font-weight:700;color:var(--navy);line-height:1.25}
+
+/* Proximity Interaction Prompt */
+#interactBtn{
+  position:absolute;bottom:62px;left:50%;transform:translateX(-50%) translateY(14px);
+  opacity:0;pointer-events:none;white-space:nowrap;z-index:6;border-radius:999px;
+  padding:11px 20px;font-size:.88rem;
+  transition:opacity .22s ease, transform .22s cubic-bezier(.22,1,.36,1);
+}
+#interactBtn.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
+.key-cap{
+  display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;
+  border-radius:6px;background:rgba(24,59,86,0.12);border:1px solid rgba(24,59,86,0.16);
+  font-size:.74rem;font-weight:800;
+}
+
+/* Sleek Horizontal Desktop Keybind Bar */
+#controlsBar{
+  position:absolute;bottom:14px;left:50%;transform:translateX(-50%);
+  display:inline-flex;align-items:center;gap:14px;
+  padding:7px 16px;border-radius:999px;
+  background:rgba(24,59,86,0.72);backdrop-filter:blur(12px);
+  border:1px solid rgba(255,255,255,0.16);color:rgba(255,255,255,0.92);
+  font-size:.73rem;font-weight:600;box-shadow:0 8px 20px rgba(15,43,66,0.22);
+}
+.cb-item{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.kbd{
+  display:inline-grid;place-items:center;padding:1.5px 6px;border-radius:5px;
+  background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);
+  font-size:.66rem;font-weight:700;letter-spacing:.02em;color:#fff;
+}
+
+/* Mobile Virtual Controls */
+#mobileControls{
+  position:absolute;inset:auto 0 0 0;padding:16px;display:none;
+  justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:7;
+}
+#joystickZone{
+  width:112px;height:112px;border-radius:50%;position:relative;pointer-events:auto;touch-action:none;
+  background:rgba(255,255,255,0.38);border:1.5px solid rgba(255,255,255,0.82);
+  backdrop-filter:blur(8px);box-shadow:var(--shadow-sm);
+}
+#joystickKnob{
+  width:46px;height:46px;border-radius:50%;position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  background:linear-gradient(145deg,#1EB99A,var(--teal-600));
+  border:2.5px solid #fff;box-shadow:0 6px 14px rgba(22,160,133,0.4);
+}
+.mobile-actions{display:flex;flex-direction:column;gap:9px;align-items:flex-end;pointer-events:auto}
+#mobileExamBtn{width:68px;height:68px;border-radius:50%;padding:0;font-size:.66rem;flex-direction:column;gap:3px}
+#mobileSprintBtn{width:46px;height:46px;border-radius:50%;padding:0}
+#mobileSprintBtn.active{background:var(--yellow);color:var(--navy);border-color:var(--yellow-600)}
+
+/* Global Toast */
+#toast{
+  position:fixed;bottom:64px;left:50%;transform:translateX(-50%) translateY(14px);
+  z-index:60;display:inline-flex;align-items:center;gap:8px;
+  background:rgba(24,59,86,0.94);backdrop-filter:blur(10px);color:#fff;
+  padding:10px 18px;border-radius:12px;font-weight:600;font-size:.84rem;
+  box-shadow:0 14px 32px rgba(15,43,66,0.32);border:1px solid rgba(255,255,255,0.12);
+  opacity:0;pointer-events:none;transition:opacity .22s ease, transform .22s ease;
+  max-width:calc(100vw - 32px);text-align:center;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.warn{background:rgba(191,59,59,0.95)}
+#toast.success{background:rgba(24,132,82,0.95)}
+
+/* ============================================================================
+   MODALS (NAME, GUIDE, FORWARD CHAINING, QUIZ, RESULT, FINAL)
+============================================================================ */
+.modal-backdrop{
+  position:fixed;inset:0;z-index:25;padding:16px;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(14,38,58,0.48);backdrop-filter:blur(10px);
+  opacity:0;pointer-events:none;transition:opacity .24s ease;
+}
+.modal-backdrop.open{opacity:1;pointer-events:auto}
+.modal-card{
+  width:min(620px,100%);max-height:90vh;overflow-y:auto;
+  background:var(--surface);border-radius:24px;padding:clamp(22px,4vw,30px);
+  box-shadow:var(--shadow-lg);border:1px solid rgba(255,255,255,0.9);
+  transform:translateY(16px) scale(.975);transition:transform .28s cubic-bezier(.22,1,.36,1);
+  position:relative;
+}
+.modal-backdrop.open .modal-card{transform:translateY(0) scale(1)}
+.modal-card h2{
+  margin:5px 0 6px;font-family:var(--font-display);font-weight:700;letter-spacing:-.018em;
+  font-size:clamp(1.4rem,2.6vw,1.72rem);color:var(--navy);line-height:1.16;
+}
+.modal-card p{margin:0 0 10px;color:var(--slate);line-height:1.58;font-weight:500;font-size:.9rem}
+.modal-close{
+  position:absolute;top:16px;right:16px;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);
+  background:var(--cream);color:var(--slate);cursor:pointer;display:grid;place-items:center;
+  transition:background .15s, color .15s;
+}
+.modal-close:hover{background:#E5EDF1;color:var(--navy)}
+
+/* Name Input Companion */
+.name-companion{
+  display:flex;align-items:center;gap:16px;
+  background:linear-gradient(135deg,var(--teal-soft) 0%,var(--sky-soft) 100%);
+  border:1px solid rgba(22,160,133,0.12);border-radius:18px;padding:14px 16px;margin:14px 0 18px;
+}
+.name-companion svg{width:82px;height:82px;flex-shrink:0;filter:drop-shadow(0 8px 14px rgba(24,59,86,0.12))}
+.speech-bubble{
+  position:relative;background:#fff;border-radius:14px;padding:12px 15px;flex:1;
+  border:1px solid var(--line);box-shadow:var(--shadow-xs);
+  font-weight:600;font-size:.89rem;color:var(--navy);line-height:1.45;
+}
+.speech-bubble span{color:var(--teal-600);font-weight:800}
+.speech-bubble::before{
+  content:"";position:absolute;left:-7px;top:50%;transform:translateY(-50%) rotate(45deg);
+  width:12px;height:12px;background:#fff;border-left:1px solid var(--line);border-bottom:1px solid var(--line);
+}
+.field-label{display:block;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--navy-soft);margin-bottom:6px}
+.text-input{
+  width:100%;padding:13px 15px;border-radius:13px;border:1.5px solid #CEDFE7;background:var(--cream);
+  font-size:1rem;font-weight:700;color:var(--navy);outline:none;transition:all .16s ease;
+}
+.text-input:focus{border-color:var(--teal);background:#fff;box-shadow:0 0 0 4px rgba(22,160,133,0.13)}
+.field-error{font-size:.78rem;font-weight:700;color:var(--coral);min-height:18px;margin-top:5px}
+.quick-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 14px}
+.chip-btn{
+  border:1px solid var(--line-strong);background:#fff;color:var(--navy-soft);border-radius:999px;
+  padding:5px 12px;font-size:.76rem;font-weight:700;cursor:pointer;transition:all .14s;
+}
+.chip-btn:hover{background:var(--teal-soft);border-color:rgba(22,160,133,0.35);color:var(--teal-700)}
+
+/* Forward Chaining Clinical Pipeline */
+.fc-pipeline{
+  display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:6px;align-items:center;margin:14px 0;
+}
+.fc-stage{
+  background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:9px 8px;
+  text-align:center;font-size:.71rem;font-weight:700;color:var(--navy);
+}
+.fc-stage small{display:block;font-size:.61rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--teal-600);margin-bottom:2px}
+.fc-arrow{color:var(--muted);display:grid;place-items:center}
+.fc-panel{
+  border-radius:16px;padding:13px 14px;margin:10px 0;
+  border:1px solid var(--line);background:var(--cream);
+}
+.fc-panel.highlight{
+  background:linear-gradient(145deg,#EDF9F5 0%,#EFF8FC 100%);
+  border-color:rgba(22,160,133,0.24);
+}
+.fc-panel-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:.69rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--teal-700);
+  margin-bottom:9px;
+}
+.wm-grid{display:flex;flex-wrap:wrap;gap:6px}
+.wm-item{
+  display:inline-flex;align-items:center;gap:6px;padding:5.5px 9px;border-radius:9px;
+  background:#fff;border:1px solid rgba(22,160,133,0.2);font-size:.76rem;font-weight:600;color:var(--navy);
+  animation:fadeUp .3s ease both;
+}
+.wm-code{
+  font-size:.64rem;font-weight:800;color:#fff;background:var(--teal);padding:2px 6px;border-radius:5px;
+  font-variant-numeric:tabular-nums;
+}
+.wm-item.extra{border-color:rgba(46,163,204,0.32)}
+.wm-item.extra .wm-code{background:var(--sky-600)}
+.rule-expr{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.rule-token{
+  display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:8px;
+  background:#fff;border:1px solid rgba(53,183,121,0.45);color:#176B42;font-size:.74rem;font-weight:800;
+}
+.rule-op{font-size:.66rem;font-weight:800;color:var(--muted);letter-spacing:.06em}
+.rule-outcome{
+  margin-top:10px;padding:10px 12px;border-radius:11px;background:#fff;
+  border-left:3.5px solid var(--teal);font-weight:700;font-size:.88rem;color:var(--navy);
+}
+.rule-outcome small{display:block;font-size:.64rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--teal-600);margin-bottom:2px}
+.trace-line{
+  margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(24,59,86,0.045);
+  font-size:.71rem;font-weight:600;color:var(--slate);
+}
+.disclaimer-note{
+  display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border-radius:12px;
+  background:var(--yellow-soft);border:1px solid rgba(226,162,32,0.22);
+  font-size:.76rem;font-weight:600;color:#7D5204;line-height:1.45;margin-top:10px;
+}
+
+/* Quiz Options */
+.choice-list{display:grid;gap:9px;margin:14px 0}
+.choice-btn{
+  width:100%;text-align:left;display:flex;align-items:center;gap:12px;
+  padding:13px 15px;border-radius:13px;border:1.5px solid #D9E6EC;background:var(--cream);
+  color:var(--navy);font-weight:700;font-size:.9rem;cursor:pointer;transition:all .16s ease;
+}
+.choice-btn:hover{border-color:var(--sky);background:var(--sky-soft)}
+.choice-btn.selected{
+  border-color:var(--teal);background:var(--teal-soft);
+  box-shadow:0 0 0 3px rgba(22,160,133,0.12);
+}
+.choice-key{
+  width:28px;height:28px;border-radius:8px;flex-shrink:0;
+  background:#fff;border:1px solid #CFDDE4;display:grid;place-items:center;
+  font-size:.8rem;font-weight:800;color:var(--navy-soft);
+}
+.choice-btn.selected .choice-key{background:var(--teal);border-color:var(--teal);color:#fff}
+
+/* Result & Final Celebration */
+.result-center{text-align:center}
+.award-emblem{
+  width:84px;height:84px;border-radius:50%;margin:0 auto 10px;
+  display:grid;place-items:center;position:relative;
+  background:radial-gradient(circle, #FFF3CC 0%, #FFE08A 100%);
+  border:3px solid #fff;box-shadow:0 14px 30px -8px rgba(226,162,32,0.5), 0 0 0 6px rgba(255,200,87,0.18);
+  animation:popIn .5s cubic-bezier(.18,1.5,.4,1) both;color:#9B6500;
+}
+.award-emblem.info{
+  background:radial-gradient(circle, #EBF7FC 0%, #C7EBF8 100%);
+  box-shadow:0 14px 30px -8px rgba(46,163,204,0.35), 0 0 0 6px rgba(85,195,232,0.16);
+  color:#1D7596;
+}
+.score-display{
+  font-family:var(--font-display);font-size:clamp(3rem,6.5vw,3.9rem);font-weight:700;
+  color:var(--teal);line-height:1;margin:8px 0 6px;font-variant-numeric:tabular-nums;
+}
+.score-display small{font-family:var(--font-ui);font-size:1.15rem;font-weight:700;color:var(--muted)}
+.rank-chip{
+  display:inline-flex;align-items:center;gap:7px;padding:7px 16px;border-radius:999px;
+  background:linear-gradient(135deg,#FFE090,var(--yellow));color:var(--navy);
+  font-weight:800;font-size:.9rem;box-shadow:0 8px 20px -6px rgba(226,162,32,0.45);margin:4px 0 12px;
+}
+.unlock-strip{
+  display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:10px;
+  background:var(--green-soft);border:1px solid rgba(53,183,121,0.25);
+  color:#186E45;font-size:.82rem;font-weight:700;margin:8px 0 4px;
+}
+.explain-panel{
+  text-align:left;background:var(--sky-soft);border:1px solid rgba(46,163,204,0.2);
+  border-radius:14px;padding:13px 15px;margin:12px 0;font-size:.85rem;line-height:1.55;color:#214A65;font-weight:500;
+}
+.breakdown-list{display:grid;gap:8px;margin:14px 0;text-align:left}
+.breakdown-row{
+  display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;
+  padding:11px 13px;border-radius:13px;background:var(--cream);border:1px solid var(--line);
+}
+.breakdown-row strong{font-size:.86rem;color:var(--navy)}
+.breakdown-row small{display:block;font-size:.72rem;font-weight:600;color:var(--slate)}
+.breakdown-score{font-family:var(--font-display);font-size:1.05rem;font-weight:600;color:var(--teal);font-variant-numeric:tabular-nums}
+.breakdown-track{grid-column:1 / -1;height:5px;border-radius:999px;background:rgba(24,59,86,0.08);overflow:hidden}
+.breakdown-track span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--sky),var(--teal));transition:width .75s cubic-bezier(.22,1,.36,1)}
+
+.modal-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+.modal-actions .btn{flex:1;min-width:155px}
+
+/* Guide Grid */
+.guide-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
+.guide-card{
+  background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:12px;
+  display:flex;gap:10px;align-items:flex-start;
+}
+.guide-icon{
+  width:34px;height:34px;border-radius:10px;background:#fff;border:1px solid var(--line);
+  display:grid;place-items:center;color:var(--teal-600);flex-shrink:0;box-shadow:var(--shadow-xs);
+}
+.guide-card strong{display:block;font-size:.82rem;color:var(--navy);margin-bottom:2px}
+.guide-card span{display:block;font-size:.75rem;color:var(--slate);font-weight:500;line-height:1.42}
+
+/* Confetti */
+#confettiLayer{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.confetti-piece{position:absolute;top:-16px;border-radius:2px;animation:confettiFall linear forwards}
+@keyframes confettiFall{0%{transform:translateY(0) rotate(0deg);opacity:1}100%{transform:translateY(105vh) rotate(680deg);opacity:.15}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{0%{transform:scale(.45);opacity:0}100%{transform:scale(1);opacity:1}}
+
+/* Responsive Breakpoints */
+@media (max-width:960px){
+  .mission-grid{grid-template-columns:1fr}
+  .mission-card{display:grid;grid-template-columns:136px 1fr;gap:10px 14px;align-items:start}
+  .mission-art{height:100%;min-height:132px;grid-row:1 / 6}
+  .mission-top-meta,.mission-card h3,.mission-patient-line,.mission-card p,.focus-list,.mission-score-bar,.mission-card .btn{grid-column:2}
+}
+@media (max-width:768px){
+  #startScreen{
+    align-items:flex-end;justify-content:center;padding:18px 18px 26px;
+    background:linear-gradient(0deg,rgba(247,250,252,0.96) 0%,rgba(247,250,252,0.82) 44%,rgba(247,250,252,0.06) 82%);
+  }
+  .hero-topbar{top:14px;left:16px;right:16px}
+  .hero-content{align-items:center;text-align:center;margin-top:0;gap:12px}
+  .hero-actions,.hero-meta-strip{justify-content:center}
+  .hero-bottom-left,.hero-orbit-hint,#controlsBar{display:none}
+  .hud-top{top:10px;left:10px;right:10px;gap:6px}
+  .hud-card{height:38px;padding:0 10px;border-radius:11px;gap:7px}
+  .hud-avatar-mini{width:24px;height:24px}
+  .hud-doc-meta strong{font-size:.76rem}
+  #examPanel{left:10px;top:56px;width:min(242px,calc(100vw - 20px));padding:11px;border-radius:16px;max-height:46vh}
+  .collapse-btn{display:grid}
+  #interactBtn{bottom:108px;font-size:.82rem;padding:10px 16px}
+  #clueBanner{top:56px;left:auto;right:10px;transform:translateY(-12px);max-width:calc(100vw - 20px)}
+  #clueBanner.show{transform:translateY(0)}
+  #mobileControls{display:flex}
+  .guide-grid{grid-template-columns:1fr}
+  .fc-pipeline{grid-template-columns:1fr}
+  .fc-arrow{transform:rotate(90deg)}
+  .name-companion{flex-direction:column;text-align:center}
+  .speech-bubble::before{display:none}
+  .mission-card{grid-template-columns:1fr}
+  .mission-art{height:124px;grid-row:auto}
+  .mission-top-meta,.mission-card h3,.mission-patient-line,.mission-card p,.focus-list,.mission-score-bar,.mission-card .btn{grid-column:1}
+}
+@media (hover:none) and (pointer:coarse){
+  #mobileControls{display:flex}
+  #controlsBar{display:none}
+}
+</style>
+</head>
+<body>
+
+<div id="scene" aria-label="Lingkungan Klinik 3D Dokter Cilik"></div>
+<div class="viewport-vignette"></div>
+
+<!-- Loading Screen -->
+<div id="loadingScreen" class="screen active">
+  <div class="loader-emblem">
+    <svg width="42" height="42" viewBox="0 0 24 24" fill="none">
+      <rect x="9" y="3" width="6" height="18" rx="2" fill="#fff"/>
+      <rect x="3" y="9" width="18" height="6" rx="2" fill="#fff"/>
+    </svg>
+  </div>
+  <div class="brand-copy" style="align-items:center">
+    <strong style="font-size:1.45rem">Dokter Cilik 3D</strong>
+    <span>Mempersiapkan Lingkungan Klinik</span>
+  </div>
+  <div class="loader-track"><span></span></div>
+  <div class="error-fallback" id="webglError">
+    <h3 style="margin:0 0 6px;font-size:1.05rem">Tampilan 3D gagal dimuat</h3>
+    <p style="font-size:.86rem;color:#556F82;margin:0 0 14px">Pastikan koneksi internet tersedia untuk memuat Three.js dan browser mendukung WebGL.</p>
+    <button class="btn" id="retryLoadBtn">Muat Ulang</button>
+  </div>
+</div>
+
+<!-- Start Screen -->
+<section id="startScreen" class="screen" aria-label="Halaman Utama">
+  <div class="hero-topbar">
+    <div class="brand-lockup">
+      <div class="brand-mark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <rect x="9" y="3.5" width="6" height="17" rx="2" fill="#fff"/>
+          <rect x="3.5" y="9" width="17" height="6" rx="2" fill="#fff"/>
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <strong>Dokter Cilik 3D</strong>
+        <span>Klinik Ceria</span>
+      </div>
+    </div>
+    <button class="btn btn-ghost btn-icon" id="heroSoundBtn" title="Suara" aria-label="Toggle suara"></button>
+  </div>
+
+  <div class="hero-content">
+    <div class="hero-kicker"><span class="live-dot"></span>Game Edukasi Kesehatan Interaktif</div>
+    <h1 class="hero-title">Dokter Cilik:<span class="sub-title">Misi Diagnosis</span></h1>
+    <p class="hero-desc">Jadilah dokter muda dan bantu pasien menemukan petunjuk kesehatannya melalui eksplorasi klinik 3D dan analisis gejala.</p>
+    <div class="hero-actions">
+      <button class="btn btn-lg" id="startGameBtn"></button>
+      <button class="btn btn-ghost btn-lg" id="startGuideBtn"></button>
+    </div>
+    <div class="hero-meta-strip">
+      <span>Klinik 3D</span><span class="sep"></span>
+      <span>3 Misi Pasien</span><span class="sep"></span>
+      <span>Forward Chaining</span>
+    </div>
+  </div>
+
+  <div class="hero-bottom-left">Simulasi edukasi kesehatan · Bukan diagnosis medis sungguhan</div>
+  <div class="hero-orbit-hint" id="orbitHint"></div>
+</section>
+
+<!-- Mission Hub -->
+<section id="missionScreen" class="screen" aria-label="Daftar Misi">
+  <div class="hub-shell">
+    <div class="hub-nav">
+      <div class="brand-lockup">
+        <div class="brand-mark" style="width:36px;height:36px;border-radius:11px">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
+            <rect x="9" y="3.5" width="6" height="17" rx="2" fill="#fff"/>
+            <rect x="3.5" y="9" width="17" height="6" rx="2" fill="#fff"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <strong style="font-size:.95rem">Dokter Cilik 3D</strong>
+          <span>Ruang Pilih Misi</span>
+        </div>
+      </div>
+      <div class="hub-nav-right">
+        <div class="metric-pill" id="hubProgressPill"></div>
+        <div class="metric-pill gold" id="hubScorePill"></div>
+        <button class="btn btn-ghost btn-icon" id="hubSoundBtn" title="Suara" aria-label="Toggle suara"></button>
+        <button class="btn btn-ghost btn-sm" id="hubGuideBtn"></button>
+      </div>
+    </div>
+
+    <div class="hub-hero">
+      <div>
+        <div class="eyebrow">Klinik Ceria · Misi Berurutan</div>
+        <h1>Halo, <span id="welcomeName">Dokter</span>!</h1>
+        <p>Selesaikan pemeriksaan setiap pasien secara berurutan untuk membuka kasus berikutnya. Maksimal 100 poin per misi.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px">
+        <div class="mission-stepper" id="missionStepper"></div>
+        <button class="btn btn-gold btn-sm" id="viewFinalBtn" style="display:none"></button>
+      </div>
+    </div>
+
+    <div class="mission-grid" id="missionCards"></div>
+
+    <div class="hub-footer">
+      <button class="btn btn-ghost btn-sm" id="backToStartBtn"></button>
+      <span>Gunakan penalaran Forward Chaining untuk menemukan kemungkinan kondisi pasien.</span>
+    </div>
+  </div>
+</section>
+
+<!-- Gameplay HUD -->
+<div id="hud" aria-label="HUD Permainan">
+  <div class="hud-top">
+    <div class="hud-cluster">
+      <div class="hud-card">
+        <div class="hud-avatar-mini" id="hudDocIcon"></div>
+        <div class="hud-doc-meta">
+          <small>Dokter Muda</small>
+          <strong id="hudDoctorName">Dokter</strong>
+        </div>
+      </div>
+      <div class="hud-card" style="padding:0 12px;gap:7px">
+        <span id="hudMissionBadge" style="font-size:.78rem;font-weight:700;color:var(--navy)">Misi 1 / 3</span>
+      </div>
+    </div>
+    <div class="hud-cluster">
+      <div class="hud-card" style="background:rgba(255,248,230,0.92);border-color:rgba(226,162,32,0.22);gap:7px">
+        <span class="star-dot" id="hudStarIcon"></span>
+        <span class="hud-score-val"><span id="hudScore">0</span> <small>/ 300</small></span>
+      </div>
+      <button class="btn btn-ghost btn-icon" id="hudSoundBtn" title="Suara" aria-label="Toggle suara"></button>
+      <button class="btn btn-ghost btn-icon" id="hudGuideBtn" title="Panduan" aria-label="Panduan"></button>
+      <button class="btn btn-sky btn-sm" id="hudMissionsBtn" style="height:38px"></button>
+    </div>
+  </div>
+
+  <!-- Left Compact Examination Case Card -->
+  <aside id="examPanel">
+    <div class="panel-header">
+      <div>
+        <div class="eyebrow" id="panelEyebrow">Misi Aktif</div>
+        <h2 id="missionTitle">Pasien Demam</h2>
+      </div>
+      <button class="collapse-btn" id="panelCollapseBtn" title="Kecilkan/Perbesar Panel" aria-label="Toggle panel">−</button>
+    </div>
+    <div class="panel-body">
+      <div class="patient-mini-row">
+        <div class="patient-mini-thumb" id="patientThumb"></div>
+        <div class="patient-mini-info">
+          <small>Pasien Aktif</small>
+          <strong id="patientTag">Raka</strong>
+        </div>
+      </div>
+      <p class="case-desc" id="missionDesc"></p>
+      <div>
+        <div class="prog-label">
+          <span>Pemeriksaan Selesai</span>
+          <span id="progressText">0 / 3</span>
+        </div>
+        <div class="prog-track"><span id="progressFill"></span></div>
+      </div>
+      <div class="task-list" id="taskList"></div>
+      <button class="btn" id="examBtn" style="width:100%"></button>
+    </div>
+  </aside>
+
+  <!-- Clue Discovery Banner -->
+  <div id="clueBanner" role="status">
+    <div class="clue-badge" id="clueCode">G01</div>
+    <div class="clue-copy">
+      <small id="clueTitle">Petunjuk Ditemukan</small>
+      <strong id="clueDesc">Suhu tubuh 38,2°C</strong>
+    </div>
+  </div>
+
+  <!-- Context Prompt near Patient -->
+  <button class="btn btn-gold" id="interactBtn"><span class="key-cap">E</span> <span id="interactText">Periksa Pasien</span></button>
+
+  <!-- Sleek Horizontal Desktop Keybind Bar -->
+  <div id="controlsBar">
+    <span class="cb-item"><span class="kbd">WASD</span> Gerak</span>
+    <span class="cb-item"><span class="kbd">Shift</span> Cepat</span>
+    <span class="cb-item"><span class="kbd">Seret</span> Kamera</span>
+    <span class="cb-item"><span class="kbd">Scroll</span> Zoom</span>
+    <span class="cb-item"><span class="kbd">E</span> Periksa</span>
+  </div>
+
+  <!-- Mobile / Touch Virtual Controls -->
+  <div id="mobileControls">
+    <div id="joystickZone" aria-label="Joystick gerak"><div id="joystickKnob"></div></div>
+    <div class="mobile-actions">
+      <button class="btn btn-ghost" id="mobileSprintBtn" title="Lari" aria-label="Jalan cepat"></button>
+      <button class="btn" id="mobileExamBtn" title="Periksa Pasien" aria-label="Periksa pasien"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Overlay -->
+<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true">
+  <div class="modal-card" id="modalContent"></div>
+</div>
+
+<!-- Global Toast -->
+<div id="toast" role="alert"></div>
+
+<!-- Confetti Layer -->
+<div id="confettiLayer"></div>
+
+<script type="module">
+/* ============================================================================
+   1. DYNAMIC THREE.JS LOADER
+============================================================================ */
+let THREE;
+async function loadThree() {
+  const cdns = [
+    'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+    'https://unpkg.com/three@0.160.0/build/three.module.js'
+  ];
+  let err;
+  for (const url of cdns) {
+    try { return await import(url); } catch (e) { err = e; }
+  }
+  throw err;
+}
+
+/* ============================================================================
+   2. CRISP VECTOR ICON LIBRARY (NO RAW EMOJIS IN GAME CHROME)
+============================================================================ */
+const I = {
+  play: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>`,
+  book: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`,
+  volOn: `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
+  volOff: `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`,
+  help: `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>`,
+  menu: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>`,
+  star: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.92 5.91 6.53.95-4.73 4.6 1.12 6.5L12 17.39l-5.84 3.07 1.12-6.5-4.73-4.6 6.53-.95L12 2.5z"/></svg>`,
+  steth: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>`,
+  lock: `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+  check: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  close: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+  arrowR: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`,
+  arrowL: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`,
+  rotate: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><polyline points="21 3 21 8 16 8"/></svg>`,
+  target: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>`,
+  brain: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v13"/></svg>`,
+  award: `<svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>`,
+  trophy: `<svg class="ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`,
+  info: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
+  zap: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+  compass: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`,
+  home: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
+  unlock: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`,
+  user: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+  drag: `<svg class="ico ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l-3 3 3 3"/><path d="M9 5l3-3 3 3"/><path d="M15 19l-3 3-3-3"/><path d="M19 9l3 3-3 3"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>`
+};
+
+/* ============================================================================
+   3. WEB AUDIO SYNTHESIZER
+============================================================================ */
+const AudioFX = {
+  ctx: null,
+  enabled: true,
+  unlock() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+  },
+  toggle() {
+    this.enabled = !this.enabled;
+    this.syncButtons();
+    if (this.enabled) { this.unlock(); this.click(); }
+    showToast(this.enabled ? 'Efek suara diaktifkan' : 'Efek suara dimatikan');
+  },
+  syncButtons() {
+    const svg = this.enabled ? I.volOn : I.volOff;
+    ['heroSoundBtn', 'hubSoundBtn', 'hudSoundBtn'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = svg;
+    });
+  },
+  tone(freq, dur = 0.14, type = 'sine', gainVal = 0.065, delay = 0) {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(g); g.connect(this.ctx.destination);
+    osc.start(now); osc.stop(now + dur + 0.02);
+  },
+  click() { this.tone(560, 0.065, 'triangle', 0.05); },
+  check(step = 0) {
+    const b = 460 + step * 52;
+    this.tone(b, 0.11, 'triangle', 0.065, 0);
+    this.tone(b * 1.25, 0.16, 'sine', 0.065, 0.075);
+  },
+  allChecks() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.07, i * 0.075)); },
+  correct() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.26, 'sine', 0.075, i * 0.07)); },
+  retry() { this.tone(320, 0.16, 'triangle', 0.06, 0); this.tone(285, 0.22, 'triangle', 0.06, 0.12); },
+  fanfare() { [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) => this.tone(f, i === 5 ? 0.42 : 0.14, 'triangle', 0.075, i * 0.105)); }
+};
+
+/* ============================================================================
+   4. SVG CHARACTER ILLUSTRATIONS (HARMONIZED WITH 3D MODELS)
+============================================================================ */
+function doctorSvg(size = 82) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="60" cy="60" r="56" fill="#E7F6F3"/>
+    <path d="M22 110c4-24 19-36 38-36s34 12 38 36H22z" fill="#FFFFFF" stroke="#D2E4EC" stroke-width="2"/>
+    <path d="M47 75l13 22 13-22" fill="#55C3E8"/>
+    <path d="M44 76l16 32-18 2-5-26 7-8z" fill="#FFFFFF"/>
+    <path d="M76 76L60 108l18 2 5-26-7-8z" fill="#FFFFFF"/>
+    <path d="M45 76c-4 14 2 24 15 24s19-10 15-24" stroke="#16A085" stroke-width="4.2" stroke-linecap="round"/>
+    <circle cx="60" cy="100" r="5" fill="#B5CBD4" stroke="#16A085" stroke-width="2"/>
+    <rect x="74" y="88" width="12" height="10" rx="2" fill="#FFF8E6" stroke="#FFC857" stroke-width="1.6"/>
+    <circle cx="80" cy="93" r="2" fill="#FFC857"/>
+    <rect x="52" y="64" width="16" height="15" rx="7" fill="#F2C6A4"/>
+    <circle cx="60" cy="48" r="25" fill="#F4CBA8"/>
+    <path d="M34 48c0-18 11-29 26-29s26 11 26 29c-3-10-11-16-24-16-10 0-17 5-23 16h-5z" fill="#4B342D"/>
+    <path d="M43 26c6-4 14-7 22-5" stroke="#6E4E43" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="49" cy="49" r="3.9" fill="#183B56"/>
+    <circle cx="71" cy="49" r="3.9" fill="#183B56"/>
+    <circle cx="50.4" cy="47.5" r="1.4" fill="#fff"/>
+    <circle cx="72.4" cy="47.5" r="1.4" fill="#fff"/>
+    <ellipse cx="42" cy="56" rx="4.2" ry="2.4" fill="#F29B9B" opacity=".55"/>
+    <ellipse cx="78" cy="56" rx="4.2" ry="2.4" fill="#F29B9B" opacity=".55"/>
+    <path d="M51 60c3.5 3.8 14.5 3.8 18 0" stroke="#8F4A3B" stroke-width="2.6" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function patientSvg(type) {
+  if (type === 'raka') {
+    return `<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M24 114c4-22 18-33 36-33s32 11 36 33H24z" fill="#55C3E8"/>
+      <rect x="46" y="81" width="28" height="10" rx="5" fill="#89D8F2"/>
+      <rect x="52" y="68" width="16" height="16" rx="7" fill="#F2C6A4"/>
+      <circle cx="60" cy="50" r="24.5" fill="#F4CBA8"/>
+      <path d="M35 46c1-17 11-28 25-28s25 11 25 28c-6-6-13-10-24-10s-19 4-26 10z" fill="#46332D"/>
+      <path d="M44 22l6-8 6 7 8-7 5 9" fill="#46332D"/>
+      <rect x="45" y="34" width="30" height="8" rx="4" fill="#9EE6FA" stroke="#55C3E8" stroke-width="1.4"/>
+      <path d="M44 49c3-1.8 7-1.8 9 0M67 49c3-1.8 7-1.8 9 0" stroke="#46332D" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="49" cy="54" r="3.2" fill="#183B56"/>
+      <circle cx="71" cy="54" r="3.2" fill="#183B56"/>
+      <ellipse cx="42" cy="61" rx="5.2" ry="3" fill="#F06B6B" opacity=".5"/>
+      <ellipse cx="78" cy="61" rx="5.2" ry="3" fill="#F06B6B" opacity=".5"/>
+      <path d="M53 66c3-2.2 11-2.2 14 0" stroke="#8F4A3B" stroke-width="2.3" stroke-linecap="round"/>
+    </svg>`;
+  }
+  if (type === 'mira') {
+    return `<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="32" cy="40" r="10.5" fill="#7C4B38"/>
+      <circle cx="88" cy="40" r="10.5" fill="#7C4B38"/>
+      <circle cx="38" cy="36" r="3.8" fill="#FFC857"/>
+      <circle cx="82" cy="36" r="3.8" fill="#FFC857"/>
+      <path d="M24 114c4-22 18-33 36-33s32 11 36 33H24z" fill="#6ECAB3"/>
+      <rect x="46" y="81" width="28" height="10" rx="5" fill="#A0E0D0"/>
+      <rect x="52" y="68" width="16" height="16" rx="7" fill="#F2C6A4"/>
+      <circle cx="60" cy="50" r="24.5" fill="#F6D1B2"/>
+      <path d="M35 50c0-18 11-29 25-29s25 11 25 29c-4-9-13-15-25-15s-21 6-25 15z" fill="#7C4B38"/>
+      <path d="M44 48l9 2.5M76 48l-9 2.5" stroke="#7C4B38" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="49" cy="55" r="3.1" fill="#183B56"/>
+      <circle cx="71" cy="55" r="3.1" fill="#183B56"/>
+      <circle cx="60" cy="60" r="3.8" fill="#F06B6B" opacity=".58"/>
+      <path d="M54 68c2.5-1.8 9.5-1.8 12 0" stroke="#8F4A3B" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M68 62l15-3.5 4.5 14-16 3.5-3.5-14z" fill="#fff" stroke="#D5E5EC" stroke-width="1.8"/>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M32 54c0 18 3 32 8 36h40c5-4 8-18 8-36H32z" fill="#2F303B"/>
+    <path d="M24 114c4-22 18-33 36-33s32 11 36 33H24z" fill="#7687DE"/>
+    <rect x="46" y="81" width="28" height="10" rx="5" fill="#A0ADEE"/>
+    <rect x="52" y="68" width="16" height="16" rx="7" fill="#EDC19E"/>
+    <circle cx="60" cy="50" r="24" fill="#F0C7A5"/>
+    <path d="M35 48c1-18 11-28 25-28s24 10 25 28c-5-9-13-15-25-15s-20 6-25 15z" fill="#2F303B"/>
+    <path d="M37 38c14-10 32-10 46 0" stroke="#16A085" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M44 48l9-2.6M67 45.4l9 2.6" stroke="#2F303B" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="49" cy="54" r="3.2" fill="#183B56"/>
+    <circle cx="71" cy="54" r="3.2" fill="#183B56"/>
+    <ellipse cx="60" cy="65" rx="3.8" ry="2.6" fill="#8F4A3B"/>
+    <circle cx="91" cy="29" r="10.5" fill="#FFC857"/>
+    <text x="91" y="34" text-anchor="middle" font-size="13.5" font-weight="800" fill="#183B56" font-family="Plus Jakarta Sans,sans-serif">?</text>
+  </svg>`;
+}
+
+/* ============================================================================
+   5. SYMPTOMS, MISSIONS, KNOWLEDGE BASE & FORWARD CHAINING ENGINE
+============================================================================ */
+const SYMPTOMS = {
+  G01: 'Suhu tubuh meningkat',
+  G02: 'Sakit kepala',
+  G03: 'Tubuh terlihat lemas',
+  G04: 'Mengalami batuk',
+  G05: 'Hidung berair',
+  G06: 'Bersin berulang',
+  G07: 'Hidung terasa tersumbat',
+  G09: 'Mengeluh mual',
+  G10: 'Keluhan mengganggu aktivitas'
+};
+
+const MISSIONS = [
+  {
+    id: 0, title: 'Pasien Demam', patientName: 'Raka', patientType: 'raka',
+    level: 'Mudah', badgeClass: 'badge-easy', cardClass: 'easy',
+    focusTags: ['Suhu tubuh', 'Keluhan kepala', 'Kondisi tubuh'],
+    desc: 'Raka merasa tidak enak badan. Periksa suhu, tanyakan keluhan kepala, dan amati kondisi tubuhnya.',
+    checks: [
+      { label: 'Periksa suhu tubuh', result: 'Suhu tubuh terukur 38,2°C (meningkat).', code: 'G01' },
+      { label: 'Tanyakan keluhan kepala', result: 'Raka mengeluh sakit kepala.', code: 'G02' },
+      { label: 'Amati kondisi tubuh', result: 'Raka terlihat lemas dan kurang berenergi.', code: 'G03' }
+    ],
+    ruleId: 'R1', rule: ['G01', 'G02', 'G03'],
+    conclusion: 'Kemungkinan kondisi demam',
+    question: 'Berdasarkan petunjuk yang ditemukan, kesimpulan edukasi yang paling sesuai adalah…',
+    choices: ['Kemungkinan kondisi demam', 'Batuk dan pilek', 'Tidak ada keluhan kesehatan'],
+    answer: 0,
+    explain: 'Suhu tubuh meningkat (38,2°C), sakit kepala, dan tubuh lemas cocok dengan kemungkinan kondisi demam pada simulasi edukasi ini.'
+  },
+  {
+    id: 1, title: 'Batuk dan Pilek', patientName: 'Mira', patientType: 'mira',
+    level: 'Menengah', badgeClass: 'badge-medium', cardClass: 'med',
+    focusTags: ['Batuk', 'Hidung berair', 'Bersin', 'Tersumbat'],
+    desc: 'Mira mengalami batuk dan hidung berair. Periksa seluruh gejalanya untuk mengumpulkan petunjuk.',
+    checks: [
+      { label: 'Tanyakan apakah pasien batuk', result: 'Mira mengalami batuk.', code: 'G04' },
+      { label: 'Periksa kondisi hidung', result: 'Hidung Mira berair.', code: 'G05' },
+      { label: 'Tanyakan gejala tambahan', result: 'Mira mengalami bersin berulang.', code: 'G06' },
+      { label: 'Periksa hidung tersumbat', result: 'Mira merasa hidung tersumbat.', code: 'G07' }
+    ],
+    ruleId: 'R2', rule: ['G04', 'G05', 'G06'],
+    conclusion: 'Kemungkinan gejala saluran pernapasan atas',
+    question: 'Kombinasi gejala yang ditemukan paling sesuai dengan…',
+    choices: ['Kemungkinan gejala saluran pernapasan atas', 'Cedera otot', 'Gangguan penglihatan'],
+    answer: 0,
+    explain: 'Batuk, hidung berair, dan bersin berulang merupakan kemungkinan gejala saluran pernapasan atas. Penyebab pastinya tetap memerlukan pemeriksaan tenaga kesehatan.'
+  },
+  {
+    id: 2, title: 'Pasien Misterius', patientName: 'Dina', patientType: 'dina',
+    level: 'Sulit', badgeClass: 'badge-hard', cardClass: 'hard',
+    focusTags: ['Suhu', 'Batuk', 'Mual', 'Lemas', 'Aktivitas'],
+    desc: 'Dina datang dengan beberapa keluhan sekaligus. Kumpulkan petunjuk dan tentukan langkah yang aman.',
+    checks: [
+      { label: 'Periksa suhu tubuh', result: 'Suhu tubuh Dina meningkat.', code: 'G01' },
+      { label: 'Tanyakan keluhan pernapasan', result: 'Dina mengalami batuk.', code: 'G04' },
+      { label: 'Tanyakan kondisi perut', result: 'Dina mengeluh mual.', code: 'G09' },
+      { label: 'Amati kondisi umum', result: 'Dina terlihat lemas.', code: 'G03' },
+      { label: 'Tanyakan lama keluhan', result: 'Keluhan sudah mengganggu aktivitas.', code: 'G10' }
+    ],
+    ruleId: 'R3', rule: ['G01', 'G04', 'G09', 'G03'],
+    conclusion: 'Kemungkinan keluhan gabungan yang perlu evaluasi',
+    question: 'Apa langkah paling tepat untuk pasien dengan beberapa keluhan yang belum jelas penyebabnya?',
+    choices: ['Langsung memastikan satu penyakit', 'Menganjurkan pemeriksaan tenaga kesehatan', 'Mengabaikan keluhan pasien'],
+    answer: 1,
+    explain: 'Ketika beberapa gejala muncul bersamaan dan penyebab belum jelas, langkah paling aman adalah menganjurkan pemeriksaan oleh tenaga kesehatan.'
+  }
+];
+
+const KNOWLEDGE_BASE = MISSIONS.map(m => ({
+  id: m.ruleId, missionId: m.id, conditions: m.rule, conclusion: m.conclusion
+}));
+
+const state = {
+  screen: 'loading',
+  playerName: '',
+  activeMission: 0,
+  scores: [null, null, null],
+  workingMemory: [],
+  checkedIndices: [],
+  nearPatient: false,
+  modalOpen: false,
+  chosenAnswer: null,
+  yaw: 0.56,
+  pitch: 0.28,
+  camDist: 7.4,
+  examAnimTimer: 0,
+  talkAnimTimer: 0,
+  patientHappy: false,
+  sprintMobile: false,
+  lastClueTimer: null,
+  autoOpenTimer: null
+};
+
+function runForwardChaining(workingMemory) {
+  const mem = new Set(workingMemory);
+  const firedRules = [];
+  const trace = [];
+  let changed = true, cycle = 0;
+  while (changed && cycle < 5) {
+    changed = false; cycle++;
+    for (const rule of KNOWLEDGE_BASE) {
+      if (firedRules.some(r => r.id === rule.id)) continue;
+      const matched = rule.conditions.filter(c => mem.has(c));
+      const missing = rule.conditions.filter(c => !mem.has(c));
+      if (missing.length === 0) {
+        firedRules.push({ ...rule, matched, missing });
+        if (!mem.has(`KESIMPULAN:${rule.id}`)) {
+          mem.add(`KESIMPULAN:${rule.id}`);
+          changed = true;
+        }
+        trace.push(`Siklus ${cycle}: Aturan ${rule.id} terpenuhi → ${rule.conclusion}`);
+      } else if (cycle === 1 && matched.length > 0) {
+        trace.push(`Siklus ${cycle}: Aturan ${rule.id} cocok sebagian (${matched.length}/${rule.conditions.length})`);
+      }
+    }
+  }
+  return {
+    facts: [...workingMemory],
+    firedRules,
+    trace,
+    primaryRule: firedRules.find(r => r.missionId === state.activeMission) || null
+  };
+}
+
+const totalScore = () => state.scores.reduce((s, v) => s + (v || 0), 0);
+const completedCount = () => state.scores.filter(v => v !== null).length;
+function getRank(t) {
+  if (t >= 270) return 'Dokter Hebat';
+  if (t >= 240) return 'Dokter Berprestasi';
+  if (t >= 180) return 'Dokter Muda';
+  return 'Calon Dokter Cilik';
+}
+
+const keys = {};
+const joy = { active: false, x: 0, y: 0, id: null };
+const $ = id => document.getElementById(id);
+
+/* ============================================================================
+   6. PROCEDURAL STUDIO TEXTURES & IBL ENVIRONMENT MAP
+============================================================================ */
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function makeCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  drawFn(ctx, w, h);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  if (repeatX > 1 || repeatY > 1) {
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+  }
+  tex.anisotropy = 4;
+  return { tex, canvas: c, ctx };
+}
+
+/** Studio equirectangular reflection map for metallic/glass PBR realism */
+function createStudioEnvMap(renderer) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0.0, '#FFFFFF');
+  g.addColorStop(0.35, '#DDF1FA');
+  g.addColorStop(0.55, '#F4FAFB');
+  g.addColorStop(0.85, '#CFE4DF');
+  g.addColorStop(1.0, '#A8CCC4');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 256);
+  // softbox light strips
+  ctx.fillStyle = 'rgba(255,250,235,0.9)';
+  ctx.fillRect(70, 28, 120, 42);
+  ctx.fillRect(310, 42, 130, 34);
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const rt = pmrem.fromEquirectangular(tex);
+  tex.dispose(); pmrem.dispose();
+  return rt.texture;
+}
+
+function createFloorTex() {
+  return makeCanvasTex(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#F2F7F9'; ctx.fillRect(0, 0, w, h);
+    const tile = w / 2;
+    for (let y = 0; y < 2; y++) {
+      for (let x = 0; x < 2; x++) {
+        ctx.fillStyle = (x + y) % 2 === 0 ? '#F6FAFB' : '#EDF4F6';
+        ctx.fillRect(x * tile + 2, y * tile + 2, tile - 4, tile - 4);
+        // refined light terrazzo speckles
+        for (let k = 0; k < 28; k++) {
+          ctx.fillStyle = ['#DCEBE7', '#D6E8F2', '#E8ECEE', '#F0E4D2'][k % 4];
+          ctx.beginPath();
+          const px = x * tile + 14 + ((k * 73 + x * 41) % (tile - 28));
+          const py = y * tile + 14 + ((k * 97 + y * 59) % (tile - 28));
+          ctx.arc(px, py, 1.5 + (k % 3) * 0.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.strokeStyle = '#DCE6EB'; ctx.lineWidth = 3;
+    for (let i = 0; i <= 2; i++) {
+      ctx.beginPath(); ctx.moveTo(i * tile, 0); ctx.lineTo(i * tile, h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i * tile); ctx.lineTo(w, i * tile); ctx.stroke();
+    }
+  }, 5, 4).tex;
+}
+
+function createClinicSignTex() {
+  return makeCanvasTex(1024, 210, (ctx, w, h) => {
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#16A085'; ctx.fillRect(0, 0, w, 12);
+    ctx.fillStyle = '#16A085'; roundRect(ctx, 48, 44, 120, 120, 28); ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    roundRect(ctx, 94, 66, 28, 76, 8); ctx.fill();
+    roundRect(ctx, 70, 90, 76, 28, 8); ctx.fill();
+    ctx.fillStyle = '#183B56';
+    ctx.font = 'bold 70px Fredoka, Plus Jakarta Sans, sans-serif';
+    ctx.fillText('KLINIK CERIA', 202, 108);
+    ctx.fillStyle = '#16A085';
+    ctx.font = 'bold 28px Plus Jakarta Sans, sans-serif';
+    ctx.fillText('RUANG PEMERIKSAAN  ·  DOKTER CILIK 3D', 206, 152);
+  }).tex;
+}
+
+function createWindowTex() {
+  return makeCanvasTex(512, 384, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#6BC9EF'); g.addColorStop(0.62, '#BCEBFC'); g.addColorStop(1, '#EAF9FE');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    const sun = ctx.createRadialGradient(405, 86, 10, 405, 86, 130);
+    sun.addColorStop(0, 'rgba(255,247,204,0.95)'); sun.addColorStop(1, 'rgba(255,247,204,0)');
+    ctx.fillStyle = sun; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    [[110,122,36],[148,112,48],[188,125,34],[308,186,26],[340,180,35],[372,190,24]].forEach(([x,y,r])=>{
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.fillStyle = '#9CD8B8';
+    ctx.beginPath(); ctx.moveTo(0, h); ctx.quadraticCurveTo(140, 272, 310, 332); ctx.quadraticCurveTo(420, 300, w, 340); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#7DC69F';
+    ctx.beginPath(); ctx.moveTo(0, h); ctx.quadraticCurveTo(215, 325, w, 298); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+    // white mullions
+    ctx.strokeStyle = 'rgba(255,255,255,0.94)'; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.moveTo(w/2, 0); ctx.lineTo(w/2, h); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, h*0.54); ctx.lineTo(w, h*0.54); ctx.stroke();
+  }).tex;
+}
+
+function createPosterTex(title, subtitle, accent, items) {
+  return makeCanvasTex(400, 520, (ctx, w, h) => {
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = accent; ctx.fillRect(0, 0, w, 108);
+    ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center';
+    ctx.font = 'bold 31px Plus Jakarta Sans, sans-serif';
+    ctx.fillText(title, w/2, 52);
+    ctx.font = '600 18px Plus Jakarta Sans, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.fillText(subtitle, w/2, 82);
+    ctx.textAlign = 'left';
+    items.forEach(([num, head, desc], i) => {
+      const y = 148 + i * 84;
+      ctx.fillStyle = '#F3F8FA'; roundRect(ctx, 26, y - 20, w - 52, 66, 14); ctx.fill();
+      ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(62, y + 13, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 20px Plus Jakarta Sans, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(num, 62, y + 20);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#183B56'; ctx.font = 'bold 19px Plus Jakarta Sans, sans-serif';
+      ctx.fillText(head, 96, y + 7);
+      ctx.fillStyle = '#556F82'; ctx.font = '500 15px Plus Jakarta Sans, sans-serif';
+      ctx.fillText(desc, 96, y + 30);
+    });
+    ctx.fillStyle = '#EAF3F7'; roundRect(ctx, 26, h - 52, w - 52, 32, 10); ctx.fill();
+    ctx.fillStyle = '#183B56'; ctx.font = 'bold 14px Plus Jakarta Sans, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('KLINIK CERIA  ·  EDUKASI ANAK', w/2, h - 31);
+  }).tex;
+}
+
+function createEyeChartTex() {
+  return makeCanvasTex(320, 440, (ctx, w, h) => {
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#E1EAF0'; ctx.lineWidth = 6; ctx.strokeRect(14, 14, w - 28, h - 28);
+    ctx.fillStyle = '#183B56'; ctx.textAlign = 'center';
+    [['E', 78, 98], ['F P', 54, 170], ['T O Z', 40, 230], ['L P E D', 30, 280], ['P E C F D', 24, 324]].forEach(([t, s, y]) => {
+      ctx.font = `bold ${s}px monospace`; ctx.fillText(t, w/2, y);
+    });
+    ctx.fillStyle = '#16A085'; ctx.fillRect(52, 354, w - 104, 7);
+    ctx.fillStyle = '#F06B6B'; ctx.fillRect(52, 374, w - 104, 7);
+    ctx.fillStyle = '#556F82'; ctx.font = 'bold 14px Plus Jakarta Sans, sans-serif';
+    ctx.fillText('PEMERIKSAAN MATA', w/2, 408);
+  }).tex;
+}
+
+function createMonitorTex(title, accent) {
+  return makeCanvasTex(320, 200, (ctx, w, h) => {
+    ctx.fillStyle = '#0F2A40'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = accent; ctx.fillRect(0, 0, w, 34);
+    ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 15px Plus Jakarta Sans, sans-serif';
+    ctx.fillText(title, 14, 22);
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    roundRect(ctx, 16, 48, 132, 62, 9); ctx.fill();
+    roundRect(ctx, 160, 48, 144, 62, 9); ctx.fill();
+    roundRect(ctx, 16, 122, 288, 62, 9); ctx.fill();
+    ctx.fillStyle = '#55C3E8'; ctx.font = 'bold 26px monospace'; ctx.fillText('38.2°', 28, 88);
+    ctx.fillStyle = '#FFC857'; ctx.fillText('98 BPM', 176, 88);
+    ctx.fillStyle = '#35D487'; ctx.fillRect(30, 142, 185, 8);
+    ctx.fillStyle = '#55C3E8'; ctx.fillRect(30, 160, 128, 8);
+  }).tex;
+}
+
+function createWaitingTvTex() {
+  return makeCanvasTex(512, 288, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#16A085'); g.addColorStop(1, '#2EA3CC');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.beginPath(); ctx.arc(430, 70, 90, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(60, 250, 70, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 20px Plus Jakarta Sans, sans-serif';
+    ctx.fillText('SELAMAT DATANG DI', 38, 92);
+    ctx.font = 'bold 46px Fredoka, Plus Jakarta Sans, sans-serif';
+    ctx.fillText('Klinik Ceria', 38, 148);
+    ctx.fillStyle = '#FFC857'; roundRect(ctx, 38, 174, 210, 42, 12); ctx.fill();
+    ctx.fillStyle = '#183B56'; ctx.font = 'bold 18px Plus Jakarta Sans, sans-serif';
+    ctx.fillText('Antrian: Pasien Anak', 56, 201);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.font = '600 15px Plus Jakarta Sans, sans-serif';
+    ctx.fillText('Jaga kesehatan dengan cuci tangan & istirahat cukup.', 38, 252);
+  }).tex;
+}
+
+function createArtTex() {
+  return makeCanvasTex(384, 260, (ctx, w, h) => {
+    ctx.fillStyle = '#F2F9FC'; ctx.fillRect(0, 0, w, h);
+    [['#F06B6B',108],['#FFC857',90],['#35B779',72],['#55C3E8',54]].forEach(([c,r])=>{
+      ctx.strokeStyle = c; ctx.lineWidth = 13;
+      ctx.beginPath(); ctx.arc(w/2, 202, r, Math.PI, 0); ctx.stroke();
+    });
+    ctx.fillStyle = '#FFFFFF';
+    [[90,202,25],[116,192,31],[142,202,23],[248,202,23],[274,192,31],[300,202,24]].forEach(([x,y,r])=>{
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.fillStyle = '#183B56'; ctx.font = 'bold 21px Fredoka, Plus Jakarta Sans, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Cepat Sembuh & Sehat Selalu', w/2, 46);
+  }).tex;
+}
+
+/* ============================================================================
+   7. STUDIO 3D CLINIC ENVIRONMENT
+============================================================================ */
+let scene, camera, renderer, clock;
+let playerGroup, playerParts, patientRoot, patientParts;
+let beaconRing, beaconArrow, clockMinuteHand, clockHourHand, ecgObj, dustMotes;
+let sparkleParticles = [];
+const colliders = [];
+const matCache = new Map();
+
+function getMat(color, roughness = 0.65, metalness = 0.04) {
+  const key = `${color}|${roughness}|${metalness}`;
+  if (!matCache.has(key)) matCache.set(key, new THREE.MeshStandardMaterial({ color, roughness, metalness }));
+  return matCache.get(key);
+}
+function addBox(w, h, d, color, x, y, z, parent = scene, rough = 0.66, metal = 0.04, shadow = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), getMat(color, rough, metal));
+  m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m;
+}
+function addCyl(rt, rb, h, color, x, y, z, parent = scene, seg = 22, rough = 0.6, metal = 0.06) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), getMat(color, rough, metal));
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
+}
+function addSphere(r, color, x, y, z, parent = scene, segW = 24, segH = 18, rough = 0.56) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, segW, segH), getMat(color, rough, 0.02));
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
+}
+function addCollider(minX, maxX, minZ, maxZ) { colliders.push({ minX, maxX, minZ, maxZ }); }
+
+function makeContactShadow(r = 0.62) {
+  const tex = makeCanvasTex(128, 128, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w/2, h/2, 6, w/2, h/2, w/2);
+    g.addColorStop(0, 'rgba(24,59,86,0.34)'); g.addColorStop(0.65, 'rgba(24,59,86,0.12)'); g.addColorStop(1, 'rgba(24,59,86,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  }).tex;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.025;
+  return m;
+}
+
+function addPlant(x, z, scale = 1) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(scale);
+  // sleek matte ceramic planter on wooden tripod stand
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const leg = addCyl(0.032, 0.024, 0.34, '#C8986D', Math.cos(a) * 0.28, 0.17, Math.sin(a) * 0.28, g, 10, 0.65);
+    leg.rotation.set(Math.sin(a) * 0.16, 0, -Math.cos(a) * 0.16);
+  }
+  addCyl(0.42, 0.35, 0.52, '#FFFFFF', 0, 0.44, 0, g, 24, 0.32, 0.02);
+  addCyl(0.44, 0.42, 0.06, '#F0F5F7', 0, 0.69, 0, g, 24, 0.32, 0.02);
+  addCyl(0.38, 0.38, 0.06, '#4D382B', 0, 0.69, 0, g, 18, 0.96);
+  addCyl(0.048, 0.065, 0.72, '#4A8258', 0, 1.0, 0, g, 10, 0.78);
+  const greens = ['#269868', '#33B47C', '#20885B', '#48C68F'];
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    const h = i % 2 === 0 ? 1.24 : 1.56;
+    const d = i % 2 === 0 ? 0.34 : 0.22;
+    const lf = addSphere(0.30, greens[i % greens.length], Math.cos(a) * d, h, Math.sin(a) * d, g, 14, 10, 0.5);
+    lf.scale.set(0.76, 1.38, 0.38);
+    lf.rotation.set(-0.42 + (i % 2) * 0.18, -a + Math.PI / 2, 0);
+  }
+  scene.add(g);
+  addCollider(x - 0.6 * scale, x + 0.6 * scale, z - 0.6 * scale, z + 0.6 * scale);
+}
+
+function addWaitingBench(x, z, rotY = 0) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY;
+  // rounded seat & backrest
+  const seat = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 1.55, 6, 14), getMat('#16A085', 0.82));
+  seat.rotation.z = Math.PI / 2; seat.scale.set(1, 1, 2.8); seat.position.set(0, 0.48, 0); seat.castShadow = true; seat.receiveShadow = true; g.add(seat);
+  addBox(1.82, 0.14, 0.68, '#16A085', 0, 0.48, 0, g, 0.82);
+  addBox(1.82, 0.54, 0.15, '#1DB093', 0, 0.84, -0.26, g, 0.82);
+  for (const sx of [-0.88, 0.88]) {
+    addBox(0.08, 0.46, 0.60, '#C8986D', sx, 0.23, 0, g, 0.62);
+    addBox(0.09, 0.08, 0.66, '#B88459', sx, 0.72, 0, g, 0.6);
+    addBox(0.08, 0.24, 0.08, '#C8986D', sx, 0.58, 0.25, g, 0.62);
+    addBox(0.08, 0.24, 0.08, '#C8986D', sx, 0.58, -0.25, g, 0.62);
+  }
+  const p = addBox(0.40, 0.28, 0.11, '#FFC857', 0.55, 0.70, -0.14, g, 0.88); p.rotation.z = -0.1;
+  scene.add(g);
+}
+
+function buildWorld() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color('#D5ECF7');
+  scene.fog = new THREE.Fog('#D5ECF7', 23, 44);
+
+  camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  $('scene').appendChild(renderer.domElement);
+
+  // Studio PBR Reflections!
+  scene.environment = createStudioEnvMap(renderer);
+  clock = new THREE.Clock();
+
+  // Balanced three-point architectural lighting
+  scene.add(new THREE.HemisphereLight('#FFFFFF', '#B6D5CE', 1.25));
+  const sun = new THREE.DirectionalLight('#FFF6E3', 1.95);
+  sun.position.set(-7, 13, 8);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 1; sun.shadow.camera.far = 38;
+  sun.shadow.camera.left = -15; sun.shadow.camera.right = 15;
+  sun.shadow.camera.top = 14; sun.shadow.camera.bottom = -14;
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+  scene.add(sun);
+
+  const rim = new THREE.DirectionalLight('#BDE8FA', 0.65);
+  rim.position.set(11, 7, -7); scene.add(rim);
+
+  const examWarm = new THREE.PointLight('#FFF8EC', 1.9, 15, 1.45);
+  examWarm.position.set(2.2, 4.8, -2.6); scene.add(examWarm);
+
+  /* --- Floor + Architectural Rugs --- */
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(26, 22),
+    new THREE.MeshStandardMaterial({ map: createFloorTex(), roughness: 0.42, metalness: 0.04 })
+  );
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+  // Sunlit floor bounce light patches beneath the 3 windows
+  for (const wx of [-7.8, 0, 7.8]) {
+    const patch = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 3.6),
+      new THREE.MeshBasicMaterial({ color: '#FFF6D8', transparent: true, opacity: 0.14, depthWrite: false })
+    );
+    patch.rotation.x = -Math.PI / 2; patch.position.set(wx + 0.5, 0.012, -7.8); scene.add(patch);
+  }
+
+  // Focal Exam Zone Mat
+  const mat1 = addCyl(3.55, 3.55, 0.024, '#D6EFE9', 2.2, 0.012, -2.6, scene, 48, 0.9, 0); mat1.castShadow = false;
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(3.28, 3.42, 60),
+    new THREE.MeshBasicMaterial({ color: '#16A085', transparent: true, opacity: 0.32 })
+  );
+  ring.rotation.x = -Math.PI / 2; ring.position.set(2.2, 0.03, -2.6); scene.add(ring);
+
+  // Waiting Area Carpet
+  addBox(5.2, 0.024, 6.2, '#CBEAF5', -8.0, 0.012, 3.0, scene, 0.94, 0, false);
+  addBox(4.85, 0.028, 5.85, '#E9F6FA', -8.0, 0.015, 3.0, scene, 0.94, 0, false);
+
+  /* --- Walls with Wainscoting, Baseboards & Crown Molding --- */
+  const addWall = (w, h, d, x, y, z) => addBox(w, h, d, '#F8FBFD', x, y, z, scene, 0.86, 0, false);
+  addWall(26, 5.8, 0.4, 0, 2.9, -10.8);
+  addWall(0.4, 5.8, 22, -12.8, 2.9, 0);
+  addWall(0.4, 5.8, 22, 12.8, 2.9, 0);
+  // front wall + double glass entrance
+  addWall(10.6, 5.8, 0.4, -7.5, 2.9, 10.8);
+  addWall(10.6, 5.8, 0.4, 7.5, 2.9, 10.8);
+  addWall(4.6, 1.9, 0.4, 0, 4.85, 10.8);
+
+  // Wainscot + crisp chair rail + dark plinth baseboard
+  addBox(25.6, 1.32, 0.10, '#D4EEE7', 0, 0.66, -10.57, scene, 0.8, 0, false);
+  addBox(25.6, 0.12, 0.18, '#FFFFFF', 0, 1.35, -10.52, scene, 0.5, 0, false);
+  addBox(25.6, 0.16, 0.16, '#183B56', 0, 0.08, -10.53, scene, 0.55, 0, false);
+
+  addBox(0.10, 1.32, 21.6, '#D4EEE7', -12.57, 0.66, 0, scene, 0.8, 0, false);
+  addBox(0.18, 0.12, 21.6, '#FFFFFF', -12.52, 1.35, 0, scene, 0.5, 0, false);
+  addBox(0.16, 0.16, 21.6, '#183B56', -12.53, 0.08, 0, scene, 0.55, 0, false);
+
+  addBox(0.10, 1.32, 21.6, '#D4EEE7', 12.57, 0.66, 0, scene, 0.8, 0, false);
+  addBox(0.18, 0.12, 21.6, '#FFFFFF', 12.52, 1.35, 0, scene, 0.5, 0, false);
+  addBox(0.16, 0.16, 21.6, '#183B56', 12.53, 0.08, 0, scene, 0.55, 0, false);
+
+  // Glass entrance doors
+  addBox(4.5, 0.18, 0.50, '#FFFFFF', 0, 3.9, 10.66, scene, 0.48);
+  addBox(0.18, 4.0, 0.50, '#FFFFFF', -2.2, 2.0, 10.66, scene, 0.48);
+  addBox(0.18, 4.0, 0.50, '#FFFFFF', 2.2, 2.0, 10.66, scene, 0.48);
+  for (const dx of [-1.02, 1.02]) {
+    addBox(1.92, 3.7, 0.12, '#FFFFFF', dx, 1.85, 10.68, scene, 0.48);
+    const glass = new THREE.Mesh(
+      new THREE.BoxGeometry(1.56, 3.1, 0.06),
+      new THREE.MeshStandardMaterial({ color: '#9FDFF6', transparent: true, opacity: 0.46, roughness: 0.08, metalness: 0.35 })
+    );
+    glass.position.set(dx, 1.95, 10.68); scene.add(glass);
+    addCyl(0.036, 0.036, 0.68, '#CFDCE3', dx < 0 ? -0.18 : 0.18, 1.45, 10.50, scene, 12, 0.18, 0.9);
+  }
+  addBox(3.4, 0.032, 1.3, '#16A085', 0, 0.016, 9.65, scene, 0.92, 0, false);
+
+  // Recessed ceiling light discs
+  for (const [lx, lz] of [[-6, -3], [2.2, -3], [-6, 4.5], [6, 4.5]]) {
+    const disc = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.9, 0.9, 0.07, 32),
+      new THREE.MeshStandardMaterial({ color: '#FFFFFF', emissive: '#FFFDF5', emissiveIntensity: 0.5, roughness: 0.3 })
+    );
+    disc.position.set(lx, 5.74, lz); scene.add(disc);
+  }
+
+  /* --- Sunlit Windows + Soft Blinds + Light Beams --- */
+  const winTex = createWindowTex();
+  for (const wx of [-7.8, 0, 7.8]) {
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.05), new THREE.MeshBasicMaterial({ map: winTex }));
+    pane.position.set(wx, 3.05, -10.55); scene.add(pane);
+    addBox(3.48, 0.16, 0.22, '#FFFFFF', wx, 4.12, -10.48, scene, 0.45);
+    // crisp top venetian blind valance
+    addBox(3.22, 0.24, 0.14, '#EEF4F7', wx, 3.94, -10.49, scene, 0.65);
+    addBox(3.48, 0.18, 0.36, '#FFFFFF', wx, 1.98, -10.42, scene, 0.45);
+    addBox(0.16, 2.25, 0.22, '#FFFFFF', wx - 1.66, 3.05, -10.48, scene, 0.45);
+    addBox(0.16, 2.25, 0.22, '#FFFFFF', wx + 1.66, 3.05, -10.48, scene, 0.45);
+    addCyl(0.13, 0.10, 0.18, '#F2D0B1', wx + 1.08, 2.16, -10.36, scene, 14, 0.5);
+    addSphere(0.14, '#35B779', wx + 1.08, 2.31, -10.36, scene, 12, 8);
+    const beam = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.8, 4.8),
+      new THREE.MeshBasicMaterial({ color: '#FFF7DA', transparent: true, opacity: 0.065, side: THREE.DoubleSide, depthWrite: false })
+    );
+    beam.position.set(wx + 0.55, 1.65, -7.8); beam.rotation.set(-0.52, -0.24, 0.1); scene.add(beam);
+  }
+
+  /* --- Main Clinic Sign, Wall Clock & Wall Cross --- */
+  const signMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(5.5, 1.12, 0.16),
+    [getMat('#FFFFFF', 0.4), getMat('#FFFFFF', 0.4), getMat('#FFFFFF', 0.4), getMat('#FFFFFF', 0.4),
+      new THREE.MeshStandardMaterial({ map: createClinicSignTex(), roughness: 0.36 }), getMat('#FFFFFF', 0.4)]
+  );
+  signMesh.position.set(0, 4.92, -10.44); scene.add(signMesh);
+
+  // Wall clock
+  const clockGrp = new THREE.Group(); clockGrp.position.set(-3.9, 3.65, -10.48);
+  const clockRim = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.09, 32), getMat('#16A085', 0.32, 0.1));
+  clockRim.rotation.x = Math.PI / 2; clockGrp.add(clockRim);
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.11, 32), getMat('#FFFFFF', 0.35));
+  face.rotation.x = Math.PI / 2; clockGrp.add(face);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const t = addBox(0.025, i % 3 === 0 ? 0.10 : 0.055, 0.025, '#183B56', Math.sin(a) * 0.36, Math.cos(a) * 0.36, 0.065, clockGrp, 0.5, 0, false);
+    t.rotation.z = -a;
+  }
+  clockHourHand = new THREE.Group(); clockHourHand.position.z = 0.08;
+  addBox(0.036, 0.23, 0.02, '#183B56', 0, 0.095, 0, clockHourHand, 0.5, 0, false); clockGrp.add(clockHourHand);
+  clockMinuteHand = new THREE.Group(); clockMinuteHand.position.z = 0.09;
+  addBox(0.024, 0.33, 0.02, '#F06B6B', 0, 0.14, 0, clockMinuteHand, 0.5, 0, false); clockGrp.add(clockMinuteHand);
+  scene.add(clockGrp);
+
+  const crossGrp = new THREE.Group(); crossGrp.position.set(3.9, 3.65, -10.48);
+  addBox(0.28, 0.88, 0.09, '#35B779', 0, 0, 0, crossGrp, 0.36, 0, false);
+  addBox(0.88, 0.28, 0.09, '#35B779', 0, 0, 0, crossGrp, 0.36, 0, false);
+  scene.add(crossGrp);
+
+  /* --- Framed Posters, Waiting Room TV & Art --- */
+  function placeWallFrame(tex, w, h, x, y, z, rotY, frameCol = '#FFFFFF') {
+    const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = rotY;
+    addBox(w + 0.16, h + 0.16, 0.08, frameCol, 0, 0, 0, grp, 0.38, 0.05, false);
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 }));
+    pic.position.z = 0.048; grp.add(pic); scene.add(grp);
+  }
+  placeWallFrame(createPosterTex('CUCI TANGAN', 'Langkah Bersih & Sehat', '#16A085', [
+    ['1', 'Pakai Sabun', 'Basahi tangan dengan air'],
+    ['2', 'Gosok Telapak', 'Punggung dan sela jari'],
+    ['3', 'Bilas Bersih', 'Gunakan air mengalir'],
+    ['4', 'Keringkan', 'Dengan tisu atau handuk']
+  ]), 1.55, 2.05, -12.50, 2.85, -3.2, Math.PI / 2);
+
+  placeWallFrame(createPosterTex('TIPS SEHAT', 'Agar Badan Tetap Kuat', '#2EA3CC', [
+    ['1', 'Minum Air', 'Cukup cairan setiap hari'],
+    ['2', 'Makan Bergizi', 'Sayur dan buah segar'],
+    ['3', 'Tidur Cukup', 'Istirahat agar bertenaga'],
+    ['4', 'Aktif Bergerak', 'Bermain & olahraga ringan']
+  ]), 1.55, 2.05, -12.50, 2.85, 2.6, Math.PI / 2);
+
+  placeWallFrame(createArtTex(), 1.9, 1.3, -12.50, 2.75, 7.1, Math.PI / 2);
+  // Waiting room flat-screen TV
+  placeWallFrame(createWaitingTvTex(), 2.35, 1.32, -12.48, 3.0, -0.3, Math.PI / 2, '#183B56');
+  placeWallFrame(createEyeChartTex(), 1.35, 1.85, 12.50, 2.85, 2.6, -Math.PI / 2);
+
+  // Wall hand sanitizer dispenser near entrance
+  addBox(0.24, 0.42, 0.16, '#FFFFFF', -3.0, 1.55, 10.50, scene, 0.35);
+  addBox(0.14, 0.16, 0.12, '#55C3E8', -3.0, 1.54, 10.42, scene, 0.3);
+
+  /* --- ZONE 1: MODERN FLUTED RECEPTION DESK --- */
+  const rx = -7.6, rz = -5.8;
+  addBox(4.4, 1.05, 1.24, '#16A085', rx, 0.525, rz, scene, 0.52);
+  // Architectural fluted wood slats across front face!
+  for (let i = -9; i <= 9; i++) {
+    addBox(0.12, 0.92, 0.08, '#D7B08A', rx + i * 0.21, 0.52, rz + 0.63, scene, 0.58, 0, false);
+  }
+  addBox(4.56, 0.13, 1.44, '#FFFFFF', rx, 1.115, rz, scene, 0.34, 0.04);
+  addBox(0.95, 0.54, 0.09, '#FFFFFF', rx, 0.52, rz + 0.68, scene, 0.38);
+  addBox(0.12, 0.34, 0.10, '#16A085', rx, 0.52, rz + 0.70, scene, 0.4, 0, false);
+  addBox(0.34, 0.12, 0.10, '#16A085', rx, 0.52, rz + 0.70, scene, 0.4, 0, false);
+  const recMon = new THREE.Mesh(
+    new THREE.BoxGeometry(0.96, 0.62, 0.07),
+    [getMat('#183B56', 0.3, 0.4), getMat('#183B56', 0.3, 0.4), getMat('#183B56', 0.3, 0.4), getMat('#183B56', 0.3, 0.4),
+      new THREE.MeshStandardMaterial({ map: createMonitorTex('RESEPSI PASIEN', '#16A085'), roughness: 0.22, metalness: 0.1 }), getMat('#183B56', 0.3, 0.4)]
+  );
+  recMon.position.set(rx - 0.65, 1.60, rz - 0.10); recMon.rotation.y = 0.22; scene.add(recMon);
+  addBox(0.14, 0.20, 0.10, '#2C3E50', rx - 0.65, 1.28, rz - 0.10, scene, 0.3, 0.6);
+  addBox(0.45, 0.035, 0.25, '#2C3E50', rx - 0.65, 1.20, rz - 0.10, scene, 0.3, 0.6);
+  addBox(0.55, 0.03, 0.20, '#E2ECEF', rx - 0.65, 1.20, rz + 0.22);
+  // metallic call bell
+  addCyl(0.12, 0.15, 0.10, '#FFC857', rx + 0.95, 1.23, rz + 0.28, scene, 20, 0.2, 0.75);
+  addCyl(0.025, 0.025, 0.05, '#D89A1B', rx + 0.95, 1.30, rz + 0.28, scene, 10, 0.2, 0.75);
+  addCyl(0.10, 0.085, 0.22, '#55C3E8', rx + 0.45, 1.29, rz - 0.15, scene, 16, 0.42);
+  addBox(0.32, 0.05, 0.44, '#FFC857', rx + 1.45, 1.21, rz - 0.10, scene, 0.6);
+  // chair behind desk
+  addCyl(0.34, 0.34, 0.11, '#55C3E8', rx - 0.4, 0.56, rz - 1.35, scene, 20, 0.68);
+  addBox(0.68, 0.62, 0.12, '#55C3E8', rx - 0.4, 0.96, rz - 1.66, scene, 0.68);
+  addCyl(0.055, 0.055, 0.48, '#A9BAC4', rx - 0.4, 0.28, rz - 1.35, scene, 12, 0.2, 0.88);
+  addCollider(rx - 2.6, rx + 2.6, rz - 1.9, rz + 1.05);
+
+  /* --- ZONE 2: WAITING AREA --- */
+  addWaitingBench(-10.1, 1.4, Math.PI / 2);
+  addWaitingBench(-10.1, 4.6, Math.PI / 2);
+  addCollider(-10.8, -9.3, 0.2, 5.8);
+  // low modern table
+  addBox(1.22, 0.09, 1.62, '#FFFFFF', -7.2, 0.54, 3.0, scene, 0.36);
+  for (const [lx, lz] of [[-7.68, 2.32], [-6.72, 2.32], [-7.68, 3.68], [-6.72, 3.68]]) {
+    addCyl(0.055, 0.04, 0.52, '#C8986D', lx, 0.26, lz, scene, 12, 0.62);
+  }
+  addBox(0.42, 0.065, 0.55, '#55C3E8', -7.35, 0.62, 2.65, scene, 0.65).rotation.y = 0.18;
+  addBox(0.38, 0.055, 0.48, '#FFC857', -7.32, 0.675, 2.68, scene, 0.65).rotation.y = -0.14;
+  addBox(0.17, 0.17, 0.17, '#F06B6B', -6.95, 0.67, 3.35, scene, 0.55);
+  addBox(0.15, 0.15, 0.15, '#35B779', -6.95, 0.83, 3.35, scene, 0.55).rotation.y = 0.38;
+  addCollider(-8.1, -6.3, 1.9, 4.1);
+  // water dispenser
+  addBox(0.68, 1.15, 0.68, '#FFFFFF', -11.3, 0.575, -1.8, scene, 0.36);
+  addBox(0.69, 0.15, 0.69, '#55C3E8', -11.3, 0.85, -1.8, scene, 0.36);
+  const jug = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28, 0.28, 0.65, 22),
+    new THREE.MeshStandardMaterial({ color: '#6CD0F2', transparent: true, opacity: 0.72, roughness: 0.1, metalness: 0.15 })
+  );
+  jug.position.set(-11.3, 1.48, -1.8); scene.add(jug);
+  addCollider(-11.9, -10.6, -2.4, -1.2);
+
+  /* --- ZONE 3: EXAMINATION STAGE --- */
+  const bx = 2.2, bz = -4.2;
+  addBox(3.7, 0.16, 2.05, '#E4EFF4', bx, 0.52, bz, scene, 0.32, 0.45);
+  for (const [lx, lz] of [[bx - 1.65, bz - 0.86], [bx + 1.65, bz - 0.86], [bx - 1.65, bz + 0.86], [bx + 1.65, bz + 0.86]]) {
+    addCyl(0.075, 0.075, 0.46, '#AEBEC8', lx, 0.28, lz, scene, 14, 0.22, 0.82);
+    addCyl(0.09, 0.09, 0.08, '#2C3F4D', lx, 0.09, lz, scene, 14, 0.55);
+  }
+  addBox(0.18, 1.42, 2.08, '#FFFFFF', bx - 1.82, 0.98, bz, scene, 0.42);
+  addBox(0.20, 0.15, 2.12, '#16A085', bx - 1.82, 1.65, bz, scene, 0.42);
+  addBox(0.16, 0.92, 2.08, '#FFFFFF', bx + 1.82, 0.72, bz, scene, 0.42);
+  addBox(0.18, 0.12, 2.12, '#55C3E8', bx + 1.82, 1.18, bz, scene, 0.42);
+  // Mattress (top y=0.88)
+  addBox(3.52, 0.30, 1.92, '#FFFFFF', bx, 0.73, bz, scene, 0.86);
+  // Folded blanket kept neatly left of patient
+  addBox(1.80, 0.12, 1.88, '#55C3E8', bx - 0.84, 0.89, bz - 0.02, scene, 0.88);
+  addBox(0.28, 0.135, 1.90, '#FFFFFF', bx - 0.02, 0.90, bz - 0.02, scene, 0.88);
+  const pillow = addBox(0.76, 0.24, 1.24, '#FFF8E6', bx - 1.25, 1.01, bz - 0.10, scene, 0.92);
+  pillow.rotation.z = -0.14;
+  // Chrome back rail
+  addBox(2.6, 0.07, 0.07, '#C4D4DC', bx, 1.18, bz - 0.98, scene, 0.2, 0.85);
+  addBox(0.07, 0.45, 0.07, '#C4D4DC', bx - 1.0, 0.94, bz - 0.98, scene, 0.2, 0.85);
+  addBox(0.07, 0.45, 0.07, '#C4D4DC', bx + 1.0, 0.94, bz - 0.98, scene, 0.2, 0.85);
+  // Step-stool cleanly under patient's shoes
+  addBox(0.92, 0.10, 0.52, '#16A085', 2.45, 0.27, -2.96, scene, 0.48);
+  addBox(0.82, 0.24, 0.42, '#FFFFFF', 2.45, 0.12, -2.96, scene, 0.48);
+  addCollider(bx - 2.35, bx + 2.35, bz - 1.45, bz + 1.75);
+
+  // Bedside cabinet
+  addBox(1.05, 0.88, 0.90, '#EDF4F8', -0.45, 0.44, -4.45, scene, 0.42);
+  addBox(1.12, 0.09, 0.98, '#FFFFFF', -0.45, 0.92, -4.45, scene, 0.34);
+  addBox(0.86, 0.26, 0.05, '#55C3E8', -0.45, 0.64, -3.99, scene, 0.44);
+  addBox(0.86, 0.26, 0.05, '#55C3E8', -0.45, 0.30, -3.99, scene, 0.44);
+  addSphere(0.042, '#FFC857', -0.45, 0.64, -3.94, scene, 12, 10, 0.22);
+  addSphere(0.042, '#FFC857', -0.45, 0.30, -3.94, scene, 12, 10, 0.22);
+  addBox(0.38, 0.18, 0.24, '#FFFFFF', -0.60, 1.06, -4.40, scene, 0.55);
+  addBox(0.16, 0.15, 0.04, '#DDF4FA', -0.60, 1.20, -4.40, scene, 0.88);
+  addCyl(0.088, 0.072, 0.20, '#FFC857', -0.18, 1.07, -4.35, scene, 14, 0.35);
+  addCollider(-1.2, 0.3, -5.2, -3.7);
+
+  // Stainless pedal bin
+  addCyl(0.24, 0.22, 0.58, '#DCE6EB', -0.45, 0.29, -5.85, scene, 20, 0.24, 0.78);
+  addCyl(0.255, 0.245, 0.07, '#16A085', -0.45, 0.60, -5.85, scene, 20, 0.38);
+
+  // Animated ECG Vitals Monitor
+  addCyl(0.36, 0.40, 0.07, '#587080', 4.95, 0.035, -5.25, scene, 20, 0.25, 0.8);
+  addCyl(0.05, 0.05, 1.95, '#C4D4DC', 4.95, 1.02, -5.25, scene, 14, 0.18, 0.9);
+  ecgObj = makeCanvasTex(256, 160, () => {});
+  const ecgBox = new THREE.Mesh(
+    new THREE.BoxGeometry(1.06, 0.70, 0.20),
+    [getMat('#183B56', 0.3, 0.35), getMat('#183B56', 0.3, 0.35), getMat('#183B56', 0.3, 0.35), getMat('#183B56', 0.3, 0.35),
+      new THREE.MeshBasicMaterial({ map: ecgObj.tex }), getMat('#183B56', 0.3, 0.35)]
+  );
+  ecgBox.position.set(4.95, 2.02, -5.25); ecgBox.rotation.y = -0.35; scene.add(ecgBox);
+  addCollider(4.4, 5.5, -5.8, -4.7);
+
+  // Chrome Medical Trolley
+  const tx = 5.45, tz = -1.95;
+  addBox(1.30, 0.08, 0.88, '#FFFFFF', tx, 0.96, tz, scene, 0.3);
+  addBox(1.30, 0.08, 0.88, '#E6F0F4', tx, 0.46, tz, scene, 0.35);
+  for (const [lx, lz] of [[tx - 0.56, tz - 0.36], [tx + 0.56, tz - 0.36], [tx - 0.56, tz + 0.36], [tx + 0.56, tz + 0.36]]) {
+    addCyl(0.036, 0.036, 0.90, '#C4D4DC', lx, 0.52, lz, scene, 12, 0.18, 0.92);
+    addCyl(0.07, 0.07, 0.06, '#2E4352', lx, 0.07, lz, scene, 12, 0.5);
+  }
+  addCyl(0.11, 0.11, 0.34, '#16A085', tx - 0.32, 1.18, tz - 0.14, scene, 16, 0.3);
+  addCyl(0.10, 0.10, 0.28, '#FFC857', tx - 0.02, 1.15, tz + 0.12, scene, 16, 0.3);
+  addCyl(0.09, 0.09, 0.30, '#55C3E8', tx + 0.25, 1.16, tz - 0.15, scene, 16, 0.3);
+  addBox(0.36, 0.14, 0.26, '#F06B6B', tx + 0.32, 1.08, tz + 0.18, scene, 0.5);
+  addBox(0.45, 0.24, 0.42, '#FFFFFF', tx - 0.18, 0.62, tz, scene, 0.5);
+  addCollider(tx - 0.95, tx + 0.95, tz - 0.78, tz + 0.78);
+
+  // Soft tucked privacy curtain
+  addCyl(0.032, 0.032, 3.6, '#C8D8E0', 4.6, 3.9, -4.2, scene, 12, 0.18, 0.9).rotation.z = Math.PI / 2;
+  addBox(0.46, 3.2, 0.22, '#B6E5DB', 5.9, 2.3, -4.2, scene, 0.92);
+
+  /* --- ZONE 4: DOCTOR CONSULTATION DESK --- */
+  const dx = 7.6, dz = 4.2;
+  addBox(1.55, 0.11, 3.0, '#FFFFFF', dx, 0.98, dz, scene, 0.34);
+  addBox(0.13, 0.94, 2.86, '#C8986D', dx + 0.66, 0.47, dz, scene, 0.62);
+  addBox(0.68, 0.94, 0.92, '#E4F1F6', dx, 0.47, dz - 0.98, scene, 0.46);
+  addBox(0.09, 0.94, 0.09, '#C8986D', dx - 0.64, 0.47, dz + 1.38, scene, 0.62);
+  addBox(0.09, 0.94, 0.09, '#C8986D', dx + 0.64, 0.47, dz + 1.38, scene, 0.62);
+  const docMon = new THREE.Mesh(
+    new THREE.BoxGeometry(0.07, 0.62, 0.96),
+    [new THREE.MeshStandardMaterial({ map: createMonitorTex('REKAM EDUKASI', '#2EA3CC'), roughness: 0.22, metalness: 0.1 }),
+      getMat('#183B56', 0.3, 0.4), getMat('#183B56', 0.3, 0.4), getMat('#183B56', 0.3, 0.4), getMat('#183B56', 0.3, 0.4), getMat('#183B56', 0.3, 0.4)]
+  );
+  docMon.position.set(dx + 0.18, 1.44, dz - 0.15); scene.add(docMon);
+  addBox(0.24, 0.16, 0.14, '#2C3E50', dx + 0.18, 1.12, dz - 0.15, scene, 0.3, 0.6);
+  addCyl(0.15, 0.17, 0.07, '#FFC857', dx + 0.10, 1.07, dz + 0.95, scene, 18, 0.25, 0.5);
+  addCyl(0.026, 0.026, 0.46, '#9AAEB9', dx + 0.10, 1.31, dz + 0.95, scene, 12, 0.2, 0.88);
+  addCyl(0.11, 0.22, 0.20, '#FFC857', dx + 0.02, 1.56, dz + 0.95, scene, 18, 0.32, 0.2);
+  addBox(0.45, 0.055, 0.60, '#16A085', dx - 0.25, 1.06, dz + 0.55, scene, 0.65);
+  addBox(0.45, 0.055, 0.60, '#55C3E8', dx - 0.22, 1.12, dz + 0.58, scene, 0.65).rotation.y = 0.18;
+  addCyl(0.38, 0.38, 0.11, '#16A085', dx + 1.45, 0.58, dz, scene, 20, 0.68);
+  addBox(0.13, 0.72, 0.68, '#16A085', dx + 1.78, 1.02, dz, scene, 0.68);
+  addCyl(0.055, 0.055, 0.50, '#A9BAC4', dx + 1.45, 0.28, dz, scene, 12, 0.2, 0.88);
+  addCyl(0.28, 0.28, 0.10, '#FFC857', dx - 1.55, 0.54, dz, scene, 18, 0.65);
+  addCyl(0.048, 0.048, 0.50, '#A9BAC4', dx - 1.55, 0.26, dz, scene, 12, 0.2, 0.88);
+  addCollider(dx - 2.0, dx + 2.15, dz - 1.85, dz + 1.85);
+
+  /* --- ZONE 5: MEDICINE CABINET, SCALE & EQUIPMENT RACK --- */
+  const cx = 8.4, cz = -9.6;
+  addBox(2.5, 3.2, 0.92, '#FFFFFF', cx, 1.6, cz, scene, 0.38);
+  addBox(2.56, 0.25, 0.98, '#16A085', cx, 3.25, cz, scene, 0.38);
+  addBox(0.11, 0.19, 0.07, '#FFFFFF', cx, 3.25, cz + 0.50, scene, 0.4, 0, false);
+  addBox(0.21, 0.09, 0.07, '#FFFFFF', cx, 3.25, cz + 0.50, scene, 0.4, 0, false);
+  addBox(2.26, 2.35, 0.72, '#E9F4F7', cx, 1.75, cz + 0.10, scene, 0.62, 0, false);
+  const bCols = ['#16A085', '#FFC857', '#55C3E8', '#F06B6B', '#35B779'];
+  for (let r = 0; r < 3; r++) {
+    const sy = 1.05 + r * 0.75;
+    addBox(2.28, 0.07, 0.78, '#FFFFFF', cx, sy, cz + 0.08, scene, 0.4);
+    for (let j = 0; j < 5; j++) {
+      addCyl(0.095, 0.105, 0.34, bCols[(r * 2 + j) % 5], cx - 0.85 + j * 0.42, sy + 0.21, cz + 0.16, scene, 14, 0.28);
+      addCyl(0.062, 0.062, 0.075, '#FFFFFF', cx - 0.85 + j * 0.42, sy + 0.40, cz + 0.16, scene, 12, 0.4);
+    }
+  }
+  addCollider(cx - 1.55, cx + 1.55, cz - 0.6, cz + 0.78);
+
+  // Height & Weight Scale
+  addBox(0.76, 0.11, 0.76, '#55C3E8', 5.8, 0.055, -9.6, scene, 0.36);
+  addCyl(0.045, 0.045, 2.05, '#C4D4DC', 5.8, 1.12, -9.88, scene, 12, 0.18, 0.9);
+  addBox(0.45, 0.06, 0.30, '#FFC857', 5.8, 2.05, -9.75, scene, 0.36);
+  addCollider(5.2, 6.4, -10.2, -9.0);
+
+  // Medical Equipment Rack
+  const kx = 11.7, kz = -3.4;
+  addBox(0.88, 2.75, 2.9, '#FFFFFF', kx, 1.375, kz, scene, 0.42);
+  addBox(0.94, 0.13, 3.0, '#55C3E8', kx, 2.76, kz, scene, 0.4);
+  const kCols = ['#16A085', '#FFC857', '#55C3E8', '#35B779'];
+  for (let r = 0; r < 3; r++) {
+    const sy = 0.65 + r * 0.78;
+    addBox(0.82, 0.065, 2.75, '#E2EEF3', kx - 0.06, sy, kz, scene, 0.4);
+    for (let j = 0; j < 3; j++) {
+      addBox(0.56, 0.36, 0.64, kCols[(r + j) % 4], kx - 0.12, sy + 0.22, kz - 0.88 + j * 0.88, scene, 0.52);
+    }
+  }
+  addCollider(kx - 0.78, kx + 0.8, kz - 1.8, kz + 1.8);
+
+  /* --- Potted Plants --- */
+  addPlant(-11.2, -8.8, 1.2);
+  addPlant(11.1, -8.6, 1.15);
+  addPlant(-11.1, 8.6, 1.1);
+  addPlant(11.1, 8.6, 1.15);
+  addPlant(-3.4, 9.2, 0.9);
+  addPlant(3.4, 9.2, 0.9);
+
+  /* --- Objective Beacon --- */
+  beaconRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.62, 0.76, 48),
+    new THREE.MeshBasicMaterial({ color: '#FFC857', side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+  );
+  beaconRing.rotation.x = -Math.PI / 2; beaconRing.position.set(2.45, 0.045, -1.55); scene.add(beaconRing);
+
+  beaconArrow = new THREE.Mesh(
+    new THREE.ConeGeometry(0.22, 0.42, 4),
+    new THREE.MeshStandardMaterial({ color: '#FFC857', emissive: '#FFC857', emissiveIntensity: 0.38, roughness: 0.25 })
+  );
+  beaconArrow.rotation.x = Math.PI; beaconArrow.position.set(2.45, 3.05, -3.45); scene.add(beaconArrow);
+
+  /* --- Subtle Sunlit Floating Dust Motes --- */
+  const mGeo = new THREE.BufferGeometry();
+  const pos = new Float32Array(42 * 3);
+  for (let i = 0; i < 42; i++) {
+    pos[i * 3] = (Math.random() - 0.5) * 20;
+    pos[i * 3 + 1] = 0.9 + Math.random() * 4.0;
+    pos[i * 3 + 2] = (Math.random() - 0.5) * 16;
+  }
+  mGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  dustMotes = new THREE.Points(mGeo, new THREE.PointsMaterial({ color: '#FFF8DA', size: 0.1, transparent: true, opacity: 0.6, depthWrite: false }));
+  scene.add(dustMotes);
+
+  buildDoctorCharacter();
+  buildPatientCharacter('raka');
+  window.addEventListener('resize', onResize);
+}
+
+/* ============================================================================
+   8. STYLIZED 3D CHARACTERS (SMOOTHER SILHOUETTES & EXPRESSIONS)
+============================================================================ */
+function buildDoctorCharacter() {
+  playerGroup = new THREE.Group();
+  const body = new THREE.Group();
+  playerGroup.add(body);
+  playerGroup.add(makeContactShadow(0.62));
+
+  const makeLeg = (sx) => {
+    const hip = new THREE.Group(); hip.position.set(sx, 0.72, 0);
+    addCyl(0.115, 0.10, 0.52, '#2B6D88', 0, -0.26, 0, hip, 18, 0.72);
+    const shoe = addSphere(0.142, '#FFFFFF', 0, -0.58, 0.08, hip, 18, 12, 0.36);
+    shoe.scale.set(0.95, 0.62, 1.38);
+    const sole = addBox(0.23, 0.055, 0.34, '#16A085', 0, -0.65, 0.07, hip, 0.5);
+    sole.castShadow = false;
+    body.add(hip); return hip;
+  };
+  const leftLeg = makeLeg(-0.18), rightLeg = makeLeg(0.18);
+
+  const torso = new THREE.Group(); torso.position.set(0, 0.72, 0); body.add(torso);
+  addCyl(0.32, 0.42, 0.42, '#FFFFFF', 0, 0.12, 0, torso, 24, 0.6);
+  const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.31, 0.36, 10, 22), getMat('#FFFFFF', 0.58));
+  chest.position.set(0, 0.50, 0); chest.castShadow = true; torso.add(chest);
+  addBox(0.24, 0.58, 0.09, '#55C3E8', 0, 0.52, 0.28, torso, 0.62, 0, false);
+  addBox(0.11, 0.42, 0.10, '#FFFFFF', -0.15, 0.62, 0.29, torso, 0.58, 0, false).rotation.z = -0.22;
+  addBox(0.11, 0.42, 0.10, '#FFFFFF', 0.15, 0.62, 0.29, torso, 0.58, 0, false).rotation.z = 0.22;
+  addBox(0.16, 0.13, 0.04, '#EBF6F8', 0.18, 0.54, 0.31, torso, 0.45, 0, false);
+  addSphere(0.044, '#FFC857', 0.18, 0.64, 0.33, torso, 14, 10, 0.22);
+  addCyl(0.015, 0.015, 0.12, '#16A085', 0.22, 0.62, 0.33, torso, 10);
+  // sleek stethoscope with metallic chest piece
+  const stLoop = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.032, 12, 32, Math.PI * 1.15), getMat('#16A085', 0.38));
+  stLoop.position.set(0, 0.84, 0.08); stLoop.rotation.set(Math.PI * 0.42, 0, -Math.PI * 0.075); torso.add(stLoop);
+  addCyl(0.023, 0.023, 0.34, '#16A085', -0.06, 0.56, 0.32, torso, 10, 0.38).rotation.z = 0.15;
+  const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.074, 0.04, 20), getMat('#CBD7DE', 0.16, 0.92));
+  cp.rotation.x = Math.PI / 2; cp.position.set(-0.08, 0.38, 0.33); torso.add(cp);
+
+  const makeArm = (sx) => {
+    const sh = new THREE.Group(); sh.position.set(sx, 0.72, 0);
+    addCyl(0.105, 0.095, 0.46, '#FFFFFF', 0, -0.22, 0, sh, 16, 0.6);
+    addSphere(0.105, '#F4CBA8', 0, -0.49, 0, sh, 16, 12, 0.56);
+    torso.add(sh); return sh;
+  };
+  const leftArm = makeArm(-0.41), rightArm = makeArm(0.41);
+
+  const thermo = new THREE.Group();
+  thermo.position.set(0, -0.52, 0.12); thermo.rotation.x = Math.PI / 2; thermo.visible = false;
+  addCyl(0.026, 0.026, 0.32, '#FFFFFF', 0, 0, 0, thermo, 10, 0.25);
+  addSphere(0.036, '#F06B6B', 0, -0.17, 0, thermo, 10, 10, 0.25);
+  rightArm.add(thermo);
+
+  const head = new THREE.Group(); head.position.set(0, 1.18, 0); torso.add(head);
+  addCyl(0.10, 0.12, 0.14, '#F2C6A4', 0, -0.22, 0, head, 16);
+  addSphere(0.36, '#F4CBA8', 0, 0.06, 0, head, 30, 24, 0.56);
+  addSphere(0.085, '#F2C6A4', -0.35, 0.05, -0.02, head, 14, 10);
+  addSphere(0.085, '#F2C6A4', 0.35, 0.05, -0.02, head, 14, 10);
+  const hairCap = addSphere(0.38, '#4A342C', 0, 0.17, -0.05, head, 28, 22, 0.68);
+  hairCap.scale.set(1.02, 0.80, 1.04);
+  const tuft = addSphere(0.18, '#5E4237', -0.10, 0.34, 0.22, head, 16, 12, 0.68);
+  tuft.scale.set(1.2, 0.62, 0.85); tuft.rotation.z = 0.25;
+  const bang = addSphere(0.20, '#4A342C', 0.14, 0.29, 0.21, head, 16, 12, 0.68);
+  bang.scale.set(1.1, 0.55, 0.78);
+
+  const makeEye = (ex) => {
+    const e = new THREE.Group(); e.position.set(ex, 0.05, 0.31);
+    addSphere(0.072, '#FFFFFF', 0, 0, 0, e, 16, 14, 0.18);
+    addSphere(0.046, '#183B56', 0, 0, 0.042, e, 14, 12, 0.12);
+    addSphere(0.018, '#FFFFFF', 0.016, 0.022, 0.075, e, 10, 8, 0.08);
+    head.add(e); return e;
+  };
+  const eyeL = makeEye(-0.125), eyeR = makeEye(0.125);
+  addBox(0.11, 0.026, 0.03, '#3F2B24', -0.125, 0.16, 0.32, head, 0.55, 0, false).rotation.z = 0.08;
+  addBox(0.11, 0.026, 0.03, '#3F2B24', 0.125, 0.16, 0.32, head, 0.55, 0, false).rotation.z = -0.08;
+  addSphere(0.054, '#F49797', -0.22, -0.03, 0.28, head, 12, 8, 0.82).scale.set(1.2, 0.65, 0.45);
+  addSphere(0.054, '#F49797', 0.22, -0.03, 0.28, head, 12, 8, 0.82).scale.set(1.2, 0.65, 0.45);
+  addSphere(0.038, '#EAB690', 0, -0.01, 0.355, head, 12, 10);
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.074, 0.017, 10, 20, Math.PI), getMat('#8F4A3B', 0.55));
+  smile.position.set(0, -0.095, 0.325); smile.rotation.z = Math.PI; head.add(smile);
+
+  playerGroup.position.set(0.35, 0, 0.65);
+  playerGroup.rotation.y = -0.35;
+  scene.add(playerGroup);
+  playerParts = { body, torso, head, leftArm, rightArm, leftLeg, rightLeg, eyeL, eyeR, thermo };
+}
+
+function buildPatientCharacter(type) {
+  if (patientRoot) scene.remove(patientRoot);
+  patientRoot = new THREE.Group();
+  patientRoot.position.set(2.45, 0.86, -3.45);
+  patientRoot.rotation.y = -0.18;
+
+  const presets = {
+    raka: { shirt: '#55C3E8', pants: '#3A5E7A', hair: '#46332D', skin: '#F4CBA8', blush: '#F06B6B', style: 'boy' },
+    mira: { shirt: '#6ECAB3', pants: '#4E7A72', hair: '#7C4B38', skin: '#F6D1B2', blush: '#F4A2A2', style: 'buns' },
+    dina: { shirt: '#7687DE', pants: '#44507D', hair: '#2F303B', skin: '#F0C7A5', blush: '#EC9E9E', style: 'band' }
+  };
+  const cfg = presets[type] || presets.raka;
+
+  for (const sx of [-0.17, 0.17]) {
+    addCyl(0.11, 0.105, 0.42, cfg.pants, sx, 0.08, 0.22, patientRoot, 16, 0.78).rotation.x = Math.PI / 2;
+    addCyl(0.10, 0.095, 0.44, cfg.pants, sx, -0.18, 0.42, patientRoot, 16, 0.78);
+    addSphere(0.12, '#FFFFFF', sx, -0.42, 0.48, patientRoot, 14, 12, 0.45).scale.set(0.9, 0.62, 1.3);
+  }
+
+  const torso = new THREE.Group(); torso.position.set(0, 0.08, 0); patientRoot.add(torso);
+  const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.30, 0.34, 10, 22), getMat(cfg.shirt, 0.74));
+  chest.position.set(0, 0.42, 0); chest.castShadow = true; torso.add(chest);
+  addCyl(0.19, 0.23, 0.10, '#FFFFFF', 0, 0.74, 0, torso, 18, 0.74);
+
+  const leftArm = new THREE.Group(); leftArm.position.set(-0.37, 0.60, 0);
+  addCyl(0.095, 0.09, 0.42, cfg.shirt, 0, -0.20, 0, leftArm, 14, 0.74);
+  addSphere(0.095, cfg.skin, 0, -0.44, 0, leftArm, 14, 12);
+  leftArm.rotation.set(-0.35, 0, -0.18); torso.add(leftArm);
+
+  const rightArm = new THREE.Group(); rightArm.position.set(0.37, 0.60, 0);
+  addCyl(0.095, 0.09, 0.42, cfg.shirt, 0, -0.20, 0, rightArm, 14, 0.74);
+  addSphere(0.095, cfg.skin, 0, -0.44, 0, rightArm, 14, 12);
+  rightArm.rotation.set(-0.4, 0, 0.18); torso.add(rightArm);
+
+  if (type === 'mira') {
+    addBox(0.18, 0.18, 0.055, '#FFFFFF', 0, -0.46, 0.10, rightArm, 0.88);
+    rightArm.rotation.set(-1.15, -0.25, 0.25);
+  }
+  if (type === 'dina') leftArm.rotation.set(-0.75, 0.45, -0.35);
+
+  const head = new THREE.Group(); head.position.set(0, 1.04, 0.02); torso.add(head);
+  addCyl(0.095, 0.11, 0.14, cfg.skin, 0, -0.20, 0, head, 14);
+  addSphere(0.35, cfg.skin, 0, 0.06, 0, head, 28, 22, 0.58);
+  addSphere(0.08, cfg.skin, -0.34, 0.04, -0.02, head, 12, 10);
+  addSphere(0.08, cfg.skin, 0.34, 0.04, -0.02, head, 12, 10);
+
+  const hairCap = addSphere(0.37, cfg.hair, 0, 0.16, -0.05, head, 26, 20, 0.72);
+  hairCap.scale.set(1.03, 0.80, 1.04);
+  if (cfg.style === 'boy') {
+    addSphere(0.14, cfg.hair, -0.10, 0.38, 0.14, head, 12, 10).scale.set(1.1, 0.7, 0.8);
+    addSphere(0.12, cfg.hair, 0.12, 0.37, 0.10, head, 12, 10).scale.set(1, 0.8, 0.7);
+    addBox(0.34, 0.095, 0.036, '#8BE3FC', 0, 0.22, 0.30, head, 0.3, 0, false);
+  } else if (cfg.style === 'buns') {
+    addSphere(0.15, cfg.hair, -0.32, 0.28, -0.08, head, 16, 12);
+    addSphere(0.15, cfg.hair, 0.32, 0.28, -0.08, head, 16, 12);
+    addSphere(0.054, '#FFC857', -0.25, 0.28, 0.04, head, 12, 10, 0.3);
+    addSphere(0.054, '#FFC857', 0.25, 0.28, 0.04, head, 12, 10, 0.3);
+  } else {
+    const bh = addBox(0.68, 0.52, 0.24, cfg.hair, 0, -0.08, -0.22, head, 0.72); bh.castShadow = true;
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.365, 0.038, 12, 30, Math.PI), getMat('#16A085', 0.38));
+    band.position.set(0, 0.12, 0.02); band.rotation.x = -0.35; head.add(band);
+  }
+
+  const eyeL = addSphere(0.054, '#183B56', -0.12, 0.05, 0.315, head, 14, 12, 0.15);
+  const eyeR = addSphere(0.054, '#183B56', 0.12, 0.05, 0.315, head, 14, 12, 0.15);
+  addSphere(0.018, '#FFFFFF', -0.105, 0.07, 0.36, head, 8, 6, 0.08);
+  addSphere(0.018, '#FFFFFF', 0.135, 0.07, 0.36, head, 8, 6, 0.08);
+
+  const browL = addBox(0.11, 0.025, 0.03, cfg.hair, -0.12, 0.15, 0.32, head, 0.58, 0, false);
+  const browR = addBox(0.11, 0.025, 0.03, cfg.hair, 0.12, 0.15, 0.32, head, 0.58, 0, false);
+  browL.rotation.z = -0.24; browR.rotation.z = 0.24;
+
+  addSphere(0.064, cfg.blush, -0.22, -0.02, 0.28, head, 12, 10, 0.85).scale.set(1.2, 0.7, 0.42);
+  addSphere(0.064, cfg.blush, 0.22, -0.02, 0.28, head, 12, 10, 0.85).scale.set(1.2, 0.7, 0.42);
+  addSphere(type === 'mira' ? 0.05 : 0.035, type === 'mira' ? '#F06B6B' : '#E5AE8A', 0, -0.01, 0.348, head, 12, 10);
+
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.017, 10, 18, Math.PI), getMat('#8F4A3B', 0.55));
+  mouth.position.set(0, -0.115, 0.325); mouth.rotation.z = 0; head.add(mouth);
+
+  scene.add(patientRoot);
+  patientParts = { torso, head, browL, browR, mouth, eyeL, eyeR };
+  state.patientHappy = false;
+}
+
+/* ============================================================================
+   9. SPARKLES, ECG & MAIN ANIMATION LOOP
+============================================================================ */
+function spawnSparkles(pos, count = 14) {
+  const cols = ['#FFC857', '#16A085', '#55C3E8', '#35B779', '#FFFFFF'];
+  for (let i = 0; i < count; i++) {
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), new THREE.MeshBasicMaterial({ color: cols[i % cols.length] }));
+    m.position.set(pos.x + (Math.random() - 0.5) * 0.6, pos.y + 1.5, pos.z + (Math.random() - 0.5) * 0.6);
+    const a = Math.random() * Math.PI * 2, sp = 1.1 + Math.random() * 1.7;
+    scene.add(m);
+    sparkleParticles.push({ mesh: m, vx: Math.cos(a) * sp, vy: 1.7 + Math.random() * 2.1, vz: Math.sin(a) * sp, life: 0.85 + Math.random() * 0.35 });
+  }
+}
+
+function drawECG(t) {
+  if (!ecgObj) return;
+  const { ctx, canvas, tex } = ecgObj;
+  const w = canvas.width, h = canvas.height;
+  ctx.fillStyle = '#0F2B42'; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = 'rgba(85,195,232,0.14)'; ctx.lineWidth = 1;
+  for (let x = 0; x < w; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+  for (let y = 0; y < h; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  ctx.fillStyle = '#55C3E8'; ctx.font = 'bold 14px Plus Jakarta Sans, sans-serif'; ctx.fillText('MONITOR PASIEN', 12, 22);
+  ctx.fillStyle = '#FFC857'; ctx.font = 'bold 18px monospace';
+  ctx.fillText(state.activeMission === 0 ? '38.2°C' : state.activeMission === 1 ? 'BATUK' : 'EVAL', 12, h - 14);
+  ctx.strokeStyle = '#35E08F'; ctx.lineWidth = 3.2; ctx.beginPath();
+  for (let x = 0; x < w; x += 4) {
+    let norm = ((x * 0.045) - t * 2.8) % 6.283; if (norm < 0) norm += 6.283;
+    let dy = 0;
+    if (norm > 2.6 && norm < 3.0) dy = -32 * Math.sin(((norm - 2.6) / 0.4) * Math.PI);
+    else if (norm >= 3.0 && norm < 3.3) dy = 15 * Math.sin(((norm - 3.0) / 0.3) * Math.PI);
+    else if (norm > 3.8 && norm < 4.4) dy = -7 * Math.sin(((norm - 3.8) / 0.6) * Math.PI);
+    if (x === 0) ctx.moveTo(x, h * 0.54 + dy); else ctx.lineTo(x, h * 0.54 + dy);
+  }
+  ctx.stroke(); tex.needsUpdate = true;
+}
+
+function resolveCollisions(pos) {
+  const pad = 0.48;
+  pos.x = THREE.MathUtils.clamp(pos.x, -11.7, 11.7);
+  pos.z = THREE.MathUtils.clamp(pos.z, -9.5, 9.5);
+  for (const c of colliders) {
+    if (pos.x > c.minX - pad && pos.x < c.maxX + pad && pos.z > c.minZ - pad && pos.z < c.maxZ + pad) {
+      const pL = Math.abs(pos.x - (c.minX - pad)), pR = Math.abs((c.maxX + pad) - pos.x);
+      const pT = Math.abs(pos.z - (c.minZ - pad)), pB = Math.abs((c.maxZ + pad) - pos.z);
+      const m = Math.min(pL, pR, pT, pB);
+      if (m === pL) pos.x = c.minX - pad; else if (m === pR) pos.x = c.maxX + pad;
+      else if (m === pT) pos.z = c.minZ - pad; else pos.z = c.maxZ + pad;
+    }
+  }
+}
+
+let elapsed = 0, lastEcg = 0, orbitAngle = 0.48;
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (!renderer) return;
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+
+  if (clockMinuteHand && clockHourHand) {
+    clockMinuteHand.rotation.z = -elapsed * 0.08;
+    clockHourHand.rotation.z = -elapsed * 0.008 - 0.8;
+  }
+  if (elapsed - lastEcg > 0.05) { drawECG(elapsed); lastEcg = elapsed; }
+  if (dustMotes) { dustMotes.position.y = Math.sin(elapsed * 0.5) * 0.16; dustMotes.rotation.y = elapsed * 0.015; }
+
+  for (let i = sparkleParticles.length - 1; i >= 0; i--) {
+    const p = sparkleParticles[i];
+    p.life -= dt; p.vy -= 5.1 * dt;
+    p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt; p.mesh.position.z += p.vz * dt;
+    p.mesh.rotation.x += 5 * dt; p.mesh.rotation.y += 6 * dt;
+    p.mesh.scale.setScalar(Math.max(0.01, p.life));
+    if (p.life <= 0) { scene.remove(p.mesh); sparkleParticles.splice(i, 1); }
+  }
+
+  const blink = (elapsed % 4.3) > 4.16 ? 0.14 : 1.0;
+  let moving = false;
+
+  if (state.screen === 'play' && !state.modalOpen) {
+    let fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    let side = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    if (joy.active) { side += joy.x; fwd -= joy.y; }
+    const mv = new THREE.Vector3(side, 0, -fwd);
+    if (mv.length() > 0.08) {
+      moving = true;
+      mv.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), state.yaw);
+      const sp = (keys.ShiftLeft || keys.ShiftRight || state.sprintMobile) ? 6.2 : 4.1;
+      playerGroup.position.addScaledVector(mv, sp * dt);
+      resolveCollisions(playerGroup.position);
+      const tgt = Math.atan2(mv.x, mv.z);
+      let d = tgt - playerGroup.rotation.y;
+      while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+      playerGroup.rotation.y += d * Math.min(1, dt * 11);
+    }
+
+    const cp = new THREE.Vector3(
+      playerGroup.position.x + Math.sin(state.yaw) * Math.cos(state.pitch) * state.camDist,
+      Math.max(1.6, playerGroup.position.y + 1.4 + Math.sin(state.pitch) * state.camDist),
+      playerGroup.position.z + Math.cos(state.yaw) * Math.cos(state.pitch) * state.camDist
+    );
+    cp.x = THREE.MathUtils.clamp(cp.x, -11.9, 11.9);
+    cp.z = THREE.MathUtils.clamp(cp.z, -9.8, 9.8);
+    cp.y = THREE.MathUtils.clamp(cp.y, 1.5, 5.3);
+    camera.position.lerp(cp, Math.min(1, dt * 7.5));
+    camera.lookAt(playerGroup.position.x, 1.38, playerGroup.position.z);
+
+    state.nearPatient = Math.hypot(playerGroup.position.x - 2.45, playerGroup.position.z + 3.45) < 3.45;
+    $('interactBtn').classList.toggle('show', state.nearPatient);
+  } else {
+    $('interactBtn').classList.remove('show');
+    if (state.screen === 'start' || state.screen === 'loading') {
+      orbitAngle += dt * 0.11;
+      camera.position.lerp(new THREE.Vector3(1.5 + Math.sin(orbitAngle) * 4.2, 2.75, 3.4 + Math.cos(orbitAngle) * 2.6), Math.min(1, dt * 3));
+      camera.lookAt(-1.1, 1.36, -2.0);
+    } else if (state.screen === 'missions') {
+      orbitAngle += dt * 0.07;
+      camera.position.lerp(new THREE.Vector3(Math.sin(orbitAngle) * 6.8, 4.0, 4.8 + Math.cos(orbitAngle) * 1.5), Math.min(1, dt * 2.5));
+      camera.lookAt(1.2, 1.2, -3.2);
+    }
+  }
+
+  if (beaconRing && beaconArrow) {
+    const show = state.screen === 'play' && state.checkedIndices.length < MISSIONS[state.activeMission].checks.length;
+    beaconRing.visible = beaconArrow.visible = show;
+    if (show) {
+      beaconRing.scale.setScalar(1 + Math.sin(elapsed * 4) * 0.1);
+      beaconArrow.position.y = 3.05 + Math.sin(elapsed * 3.6) * 0.18;
+      beaconArrow.rotation.y += dt * 1.8;
+    }
+  }
+
+  if (playerParts) {
+    const { body, torso, head, leftArm, rightArm, leftLeg, rightLeg, eyeL, eyeR, thermo } = playerParts;
+    eyeL.scale.y = eyeR.scale.y = blink;
+    if (state.examAnimTimer > 0) {
+      state.examAnimTimer -= dt; thermo.visible = true;
+      torso.rotation.x = 0.2; rightArm.rotation.x = -1.25 + Math.sin(elapsed * 10) * 0.14;
+      rightArm.rotation.z = 0.15; leftArm.rotation.x = -0.25; head.rotation.x = -0.05 + Math.sin(elapsed * 8) * 0.06;
+    } else if (moving) {
+      thermo.visible = false;
+      const w = elapsed * 11;
+      body.position.y = Math.abs(Math.sin(w)) * 0.085;
+      torso.rotation.x = 0.08; torso.rotation.z = Math.sin(w) * 0.038;
+      leftLeg.rotation.x = Math.sin(w) * 0.6; rightLeg.rotation.x = -Math.sin(w) * 0.6;
+      leftArm.rotation.x = -Math.sin(w) * 0.54; rightArm.rotation.x = Math.sin(w) * 0.54;
+      rightArm.rotation.z = 0.1; leftArm.rotation.z = -0.1;
+      head.rotation.x = -0.04; head.rotation.y = Math.sin(w * 0.5) * 0.06;
+    } else {
+      thermo.visible = false; body.position.y = 0;
+      torso.rotation.x = Math.sin(elapsed * 2) * 0.024; torso.rotation.z = 0;
+      leftLeg.rotation.x *= 0.85; rightLeg.rotation.x *= 0.85;
+      leftArm.rotation.x *= 0.85; leftArm.rotation.z = -0.12 + Math.sin(elapsed * 1.8) * 0.028;
+      head.rotation.y = Math.sin(elapsed * 0.9) * 0.075; head.rotation.x = Math.sin(elapsed * 1.5) * 0.022;
+      if (state.screen === 'start') {
+        rightArm.rotation.x = -0.24; rightArm.rotation.z = 2.45 + Math.sin(elapsed * 5) * 0.25;
+      } else {
+        rightArm.rotation.x *= 0.85; rightArm.rotation.z = 0.12 - Math.sin(elapsed * 1.8) * 0.028;
+      }
+    }
+  }
+
+  if (patientParts) {
+    const { torso, head, browL, browR, mouth, eyeL, eyeR } = patientParts;
+    eyeL.scale.y = eyeR.scale.y = blink;
+    torso.position.y = 0.08 + Math.sin(elapsed * 2.1) * 0.017;
+    if (state.talkAnimTimer > 0) {
+      state.talkAnimTimer -= dt;
+      head.rotation.x = Math.sin(elapsed * 12) * 0.1; head.rotation.z = Math.sin(elapsed * 6) * 0.055;
+    } else if (state.patientHappy) {
+      head.rotation.x = Math.sin(elapsed * 2.5) * 0.04; head.rotation.z = Math.sin(elapsed * 1.5) * 0.04;
+    } else {
+      head.rotation.z = (state.activeMission === 0 ? Math.sin(elapsed * 14) * 0.01 : Math.sin(elapsed * 1.4) * 0.04) + 0.05;
+      head.rotation.x = 0.06 + Math.sin(elapsed * 1.2) * 0.03;
+    }
+    if (state.patientHappy) {
+      browL.rotation.z = 0.12; browR.rotation.z = -0.12; mouth.rotation.z = Math.PI; mouth.position.y = -0.085;
+    } else {
+      browL.rotation.z = -0.24; browR.rotation.z = 0.24; mouth.rotation.z = 0; mouth.position.y = -0.115;
+    }
+  }
+
+  renderer.render(scene, camera);
+}
+
+function onResize() {
+  if (!renderer || !camera) return;
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+}
+
+/* ============================================================================
+   10. UI HELPERS & STATIC ICON INJECTION
+============================================================================ */
+function hydrateStaticIcons() {
+  $('startGameBtn').innerHTML = `${I.play} START GAME`;
+  $('startGuideBtn').innerHTML = `${I.book} Panduan Permainan`;
+  $('orbitHint').innerHTML = `${I.drag} Seret untuk melihat klinik 3D`;
+  $('hubGuideBtn').innerHTML = `${I.book} Panduan`;
+  $('backToStartBtn').innerHTML = `${I.arrowL} Kembali ke Awal`;
+  $('viewFinalBtn').innerHTML = `${I.trophy} Lihat Hasil Akhir`;
+  $('hudDocIcon').innerHTML = I.steth;
+  $('hudStarIcon').innerHTML = I.star;
+  $('hudGuideBtn').innerHTML = I.help;
+  $('hudMissionsBtn').innerHTML = `${I.menu} Misi`;
+  $('mobileExamBtn').innerHTML = `${I.steth}<span>Periksa</span>`;
+  $('mobileSprintBtn').innerHTML = I.zap;
+  AudioFX.syncButtons();
+}
+
+let toastTimer;
+function showToast(msg, kind = '') {
+  const t = $('toast');
+  t.innerHTML = msg;
+  t.className = 'show' + (kind ? ' ' + kind : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function showClueBanner(code, title, desc) {
+  $('clueCode').textContent = code;
+  $('clueTitle').textContent = title;
+  $('clueDesc').textContent = desc;
+  const b = $('clueBanner'); b.classList.add('show');
+  clearTimeout(state.lastClueTimer);
+  state.lastClueTimer = setTimeout(() => b.classList.remove('show'), 3200);
+}
+
+function switchScreen(name) {
+  state.screen = name;
+  $('loadingScreen').classList.toggle('active', name === 'loading');
+  $('startScreen').classList.toggle('active', name === 'start');
+  $('missionScreen').classList.toggle('active', name === 'missions');
+  $('hud').style.display = name === 'play' ? 'block' : 'none';
+  if (name === 'missions') renderMissionHub();
+}
+
+function openModal(html, allowClose = true) {
+  state.modalOpen = true;
+  $('modalContent').innerHTML = (allowClose ? `<button class="modal-close" id="modalCloseBtn" aria-label="Tutup">${I.close}</button>` : '') + html;
+  $('modalBackdrop').classList.add('open');
+  if (allowClose) $('modalCloseBtn')?.addEventListener('click', () => { AudioFX.click(); closeModal(); });
+}
+
+function closeModal() {
+  state.modalOpen = false;
+  $('modalBackdrop').classList.remove('open');
+  state.chosenAnswer = null;
+}
+
+function animateCounter(el, target, dur = 820) {
+  const t0 = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / dur);
+    el.textContent = Math.round((1 - Math.pow(1 - p, 3)) * target);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function launchConfetti(count = 44) {
+  const layer = $('confettiLayer');
+  const cols = ['#16A085', '#55C3E8', '#FFC857', '#35B779', '#F06B6B'];
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.background = cols[i % cols.length];
+    el.style.width = (6 + Math.random() * 6) + 'px';
+    el.style.height = (8 + Math.random() * 9) + 'px';
+    el.style.animationDuration = (2.1 + Math.random() * 1.6) + 's';
+    el.style.animationDelay = (Math.random() * 0.4) + 's';
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 4100);
+  }
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+/* ============================================================================
+   11. SCREENS, EXAMINATION, FORWARD CHAINING, QUIZ & RESULTS
+============================================================================ */
+function openNameModal() {
+  AudioFX.unlock(); AudioFX.click();
+  openModal(`
+    <div class="eyebrow">${I.user} Profil Pemain</div>
+    <h2>Siapa Nama Dokter Muda?</h2>
+    <p>Namamu akan digunakan secara konsisten di seluruh misi dan sertifikat akhir Klinik Ceria.</p>
+    <div class="name-companion">
+      ${doctorSvg(82)}
+      <div class="speech-bubble" id="companionSpeech">
+        ${state.playerName
+          ? `Halo, <span>Dokter ${esc(state.playerName)}</span>! Siap membantu pasien hari ini?`
+          : `Halo! Siapa nama dokter muda kita hari ini?`}
+      </div>
+    </div>
+    <div>
+      <label class="field-label" for="playerNameInput">Nama Dokter</label>
+      <input id="playerNameInput" class="text-input" maxlength="18" placeholder="Contoh: Nabila" value="${esc(state.playerName)}" autocomplete="off">
+      <div class="field-error" id="nameError"></div>
+    </div>
+    <div class="quick-row">
+      <span style="font-size:.72rem;font-weight:700;color:var(--muted);margin-right:2px">Pilihan cepat:</span>
+      ${['Nabila', 'Rafi', 'Salsa', 'Bima'].map(n => `<button type="button" class="chip-btn" data-name="${n}">${n}</button>`).join('')}
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-lg" id="confirmNameBtn">LANJUT KE KLINIK ${I.arrowR}</button>
+    </div>
+  `, true);
+
+  const inp = $('playerNameInput'), sp = $('companionSpeech'), err = $('nameError');
+  const sync = () => {
+    const v = inp.value.trim(); err.textContent = '';
+    sp.innerHTML = v
+      ? `Halo, <span>Dokter ${esc(v)}</span>! Senang bertemu denganmu. Mari bantu pasien kita!`
+      : `Halo! Siapa nama dokter muda kita hari ini?`;
+  };
+  const submit = () => {
+    const v = inp.value.trim();
+    if (!v) { err.textContent = 'Masukkan nama dokter terlebih dahulu.'; inp.focus(); AudioFX.retry(); return; }
+    state.playerName = v; AudioFX.correct(); closeModal(); switchScreen('missions');
+    showToast(`Selamat datang, Dokter ${esc(v)}!`, 'success');
+  };
+  inp.addEventListener('input', sync);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  document.querySelectorAll('.chip-btn').forEach(b => b.addEventListener('click', () => {
+    AudioFX.click(); inp.value = b.dataset.name; sync(); inp.focus();
+  }));
+  $('confirmNameBtn').addEventListener('click', submit);
+  setTimeout(() => inp.focus(), 100);
+}
+
+function openGuideModal() {
+  AudioFX.unlock(); AudioFX.click();
+  openModal(`
+    <div class="eyebrow">${I.book} Panduan Permainan</div>
+    <h2>Cara Bermain Dokter Cilik 3D</h2>
+    <p>Ikuti alur pemeriksaan di bawah ini untuk menyelesaikan ketiga misi secara optimal.</p>
+    <div class="guide-grid">
+      <div class="guide-card"><div class="guide-icon">${I.compass}</div><div><strong>1. Jelajahi Klinik</strong><span>Gunakan <b>WASD / Panah</b> atau <b>Joystick</b>. Seret layar untuk memutar kamera dan <b>Scroll</b> untuk zoom.</span></div></div>
+      <div class="guide-card"><div class="guide-icon">${I.steth}</div><div><strong>2. Periksa Pasien</strong><span>Dekati pasien lalu tekan <b>E</b>, atau klik tombol <b>PERIKSA PASIEN</b> pada panel kiri.</span></div></div>
+      <div class="guide-card"><div class="guide-icon">${I.brain}</div><div><strong>3. Forward Chaining</strong><span>Gejala masuk ke <b>working memory</b> dan dicocokkan dengan aturan <b>IF–THEN</b> secara otomatis.</span></div></div>
+      <div class="guide-card"><div class="guide-icon">${I.star}</div><div><strong>4. Skor & Progres</strong><span>Maksimal <b>100 poin</b> per misi (total <b>300</b>). Selesaikan satu misi untuk membuka misi berikutnya.</span></div></div>
+    </div>
+    <div class="disclaimer-note">${I.info}<span>Permainan ini merupakan simulasi edukasi mengenai kemungkinan kondisi kesehatan, bukan alat diagnosis medis sungguhan.</span></div>
+    <div class="modal-actions"><button class="btn" id="guideOkBtn">Mengerti</button></div>
+  `, true);
+  $('guideOkBtn').addEventListener('click', () => { AudioFX.click(); closeModal(); });
+}
+
+function renderMissionHub() {
+  const doneCnt = completedCount();
+  $('welcomeName').textContent = `Dokter ${state.playerName || 'Cilik'}`;
+  $('hubProgressPill').innerHTML = `${I.target} ${doneCnt} / 3 Misi`;
+  $('hubScorePill').innerHTML = `<span class="star-dot">${I.star}</span> ${totalScore()} / 300`;
+  $('viewFinalBtn').style.display = doneCnt === 3 ? 'inline-flex' : 'none';
+
+  // Progress stepper
+  $('missionStepper').innerHTML = MISSIONS.map((m, i) => {
+    const done = state.scores[i] !== null;
+    const unlocked = i === 0 || state.scores[i - 1] !== null;
+    const cls = done ? 'done' : unlocked ? 'active' : '';
+    const dot = done ? I.check : (i + 1);
+    const rail = i < 2 ? `<div class="step-rail ${done ? 'filled' : ''}"></div>` : '';
+    return `<div class="step-node ${cls}"><div class="step-dot">${dot}</div><span>Misi ${i + 1}</span></div>${rail}`;
+  }).join('');
+
+  $('missionCards').innerHTML = MISSIONS.map((m, i) => {
+    const unlocked = i === 0 || state.scores[i - 1] !== null;
+    const done = state.scores[i] !== null;
+    return `
+      <article class="mission-card ${m.cardClass} ${unlocked ? '' : 'locked'}">
+        <div class="mission-art">
+          ${patientSvg(m.patientType)}
+          ${done ? `<span class="card-done-pill">${I.check} Selesai</span>` : ''}
+          ${!unlocked ? `<div class="card-lock-veil"><div class="card-lock-circle">${I.lock}</div><span>Selesaikan Misi ${i}</span></div>` : ''}
+        </div>
+        <div class="mission-top-meta">
+          <span class="mission-index">Misi 0${i + 1}</span>
+          <span class="badge ${m.badgeClass}">${m.level}</span>
+        </div>
+        <h3>${m.title}</h3>
+        <div class="mission-patient-line">${I.user} Pasien: ${m.patientName}</div>
+        <p>${m.desc}</p>
+        <div class="focus-list">${m.focusTags.map(t => `<span class="focus-chip">${t}</span>`).join('')}</div>
+        <div class="mission-score-bar ${done ? 'done' : ''}">
+          <span>${done ? 'Skor Misi' : unlocked ? 'Status' : 'Status'}</span>
+          <span>${done ? `${state.scores[i]} / 100` : unlocked ? 'Siap Dimainkan' : 'Terkunci'}</span>
+        </div>
+        <button class="btn ${done ? 'btn-sky' : ''}" data-start-mission="${i}" ${unlocked ? '' : 'disabled'}>
+          ${done ? `${I.rotate} MAIN ULANG` : unlocked ? `${I.play} MULAI MISI` : `${I.lock} TERKUNCI`}
+        </button>
+      </article>
+    `;
+  }).join('');
+
+  document.querySelectorAll('[data-start-mission]').forEach(btn => {
+    btn.addEventListener('click', () => { AudioFX.unlock(); AudioFX.click(); startMission(Number(btn.dataset.startMission)); });
+  });
+}
+
+function startMission(idx) {
+  clearTimeout(state.autoOpenTimer);
+  state.activeMission = idx;
+  state.workingMemory = [];
+  state.checkedIndices = [];
+  state.chosenAnswer = null;
+  state.patientHappy = false;
+  state.examAnimTimer = 0;
+  state.talkAnimTimer = 0;
+
+  const m = MISSIONS[idx];
+  buildPatientCharacter(m.patientType);
+
+  playerGroup.position.set(-0.9, 0, 1.2);
+  playerGroup.rotation.y = Math.atan2(2.45 + 0.9, -3.45 - 1.2);
+  state.yaw = 0.56; state.pitch = 0.28; state.camDist = 7.4;
+
+  $('hudDoctorName').textContent = `Dokter ${state.playerName}`;
+  $('hudMissionBadge').textContent = `Misi ${idx + 1} / 3`;
+  $('hudScore').textContent = totalScore();
+  $('panelEyebrow').innerHTML = `Misi 0${idx + 1} · <span class="badge ${m.badgeClass}" style="padding:2px 7px;font-size:.63rem">${m.level}</span>`;
+  $('missionTitle').textContent = m.title;
+  $('patientThumb').innerHTML = patientSvg(m.patientType);
+  $('patientTag').textContent = m.patientName;
+  $('missionDesc').textContent = m.desc;
+  $('interactText').textContent = `Periksa ${m.patientName}`;
+  $('examBtn').innerHTML = `${I.steth} PERIKSA PASIEN`;
+  $('examPanel').classList.remove('collapsed');
+
+  renderTaskList();
+  updateProgress();
+  switchScreen('play');
+  showToast(`Dekati ${m.patientName} lalu tekan E, atau klik PERIKSA PASIEN.`);
+}
+
+function renderTaskList(poppedIdx = -1) {
+  const m = MISSIONS[state.activeMission];
+  const nextIdx = m.checks.findIndex((_, i) => !state.checkedIndices.includes(i));
+  $('taskList').innerHTML = m.checks.map((c, i) => {
+    const done = state.checkedIndices.includes(i);
+    const isNext = !done && i === nextIdx;
+    return `
+      <div class="task-item ${done ? 'done' : isNext ? 'next' : ''} ${i === poppedIdx ? 'pop' : ''}">
+        <div class="task-num">${done ? I.check : (i + 1)}</div>
+        <div class="task-copy">
+          ${c.label}
+          ${done ? `<small>${c.code} · ${SYMPTOMS[c.code]}</small>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function updateProgress() {
+  const m = MISSIONS[state.activeMission];
+  const done = state.checkedIndices.length, total = m.checks.length;
+  $('progressText').textContent = `${done} / ${total}`;
+  $('progressFill').style.width = `${(done / total) * 100}%`;
+}
+
+function performExam() {
+  if (state.screen !== 'play' || state.modalOpen) return;
+  AudioFX.unlock();
+  const m = MISSIONS[state.activeMission];
+  const nextIdx = m.checks.findIndex((_, i) => !state.checkedIndices.includes(i));
+  if (nextIdx < 0) { clearTimeout(state.autoOpenTimer); openForwardChainingModal(); return; }
+
+  const check = m.checks[nextIdx];
+  state.checkedIndices.push(nextIdx);
+  if (!state.workingMemory.includes(check.code)) state.workingMemory.push(check.code);
+
+  playerGroup.rotation.y = Math.atan2(2.45 - playerGroup.position.x, -3.45 - playerGroup.position.z);
+  state.examAnimTimer = 0.85; state.talkAnimTimer = 0.95;
+  spawnSparkles({ x: 2.45, y: 0.9, z: -3.45 }, 16);
+
+  renderTaskList(nextIdx);
+  updateProgress();
+  showClueBanner(check.code, 'Petunjuk Baru Tercatat', check.result);
+
+  if (state.checkedIndices.length === m.checks.length) {
+    AudioFX.allChecks();
+    $('examBtn').innerHTML = `${I.brain} LIHAT ANALISIS GEJALA`;
+    clearTimeout(state.autoOpenTimer);
+    state.autoOpenTimer = setTimeout(() => {
+      if (state.screen === 'play' && !state.modalOpen) openForwardChainingModal();
+    }, 950);
+  } else {
+    AudioFX.check(state.checkedIndices.length - 1);
+    $('examBtn').innerHTML = `${I.steth} LANJUTKAN PEMERIKSAAN`;
+  }
+}
+
+function interactByKey() {
+  if (state.screen !== 'play' || state.modalOpen) return;
+  if (!state.nearPatient) {
+    AudioFX.retry();
+    showToast(`Dekati ${MISSIONS[state.activeMission].patientName} atau klik PERIKSA PASIEN.`, 'warn');
+    return;
+  }
+  performExam();
+}
+
+function openForwardChainingModal() {
+  const m = MISSIONS[state.activeMission];
+  const eng = runForwardChaining(state.workingMemory);
+  const matched = Boolean(eng.primaryRule);
+  const mainFacts = m.rule;
+  const extraFacts = eng.facts.filter(f => !mainFacts.includes(f));
+
+  openModal(`
+    <div class="eyebrow">${I.brain} Forward Chaining · Inference Engine</div>
+    <h2>Analisis Gejala ${m.patientName}</h2>
+    <p>Sistem mencocokkan fakta pada <b>working memory</b> dengan aturan <b>IF–THEN</b> untuk menemukan kemungkinan kondisi pasien.</p>
+
+    <div class="fc-pipeline">
+      <div class="fc-stage"><small>Tahap 1</small>Kumpulkan Gejala</div>
+      <div class="fc-arrow">${I.arrowR}</div>
+      <div class="fc-stage"><small>Tahap 2</small>Aturan IF–THEN</div>
+      <div class="fc-arrow">${I.arrowR}</div>
+      <div class="fc-stage"><small>Tahap 3</small>Kemungkinan Kondisi</div>
+    </div>
+
+    <div class="fc-panel">
+      <div class="fc-panel-head"><span>Working Memory</span><span>${eng.facts.length} Fakta</span></div>
+      <div class="wm-grid">
+        ${mainFacts.map((c, i) => `<span class="wm-item" style="animation-delay:${i * 65}ms"><span class="wm-code">${c}</span>${SYMPTOMS[c]}</span>`).join('')}
+        ${extraFacts.map((c, i) => `<span class="wm-item extra" style="animation-delay:${(mainFacts.length + i) * 65}ms"><span class="wm-code">${c}</span>${SYMPTOMS[c]} (pendukung)</span>`).join('')}
+      </div>
+    </div>
+
+    <div class="fc-panel highlight">
+      <div class="fc-panel-head"><span>Aturan ${m.ruleId} · Knowledge Base</span><span class="badge badge-easy">${matched ? 'Terpenuhi' : 'Belum Lengkap'}</span></div>
+      <div class="rule-expr">
+        <span class="rule-op">IF</span>
+        ${m.rule.map((c, i) => `<span class="rule-token">${I.check} ${c}</span>${i < m.rule.length - 1 ? '<span class="rule-op">AND</span>' : ''}`).join('')}
+      </div>
+      <div class="rule-outcome">
+        <small>THEN · Hasil Penalaran</small>
+        ${matched ? m.conclusion : 'Informasi belum cukup untuk menarik kesimpulan.'}
+      </div>
+      <div class="trace-line">${eng.trace.slice(-1)[0] || 'Menunggu fakta lengkap.'}</div>
+    </div>
+
+    <div class="disclaimer-note">${I.info}<span>Hasil ini adalah <b>kemungkinan kondisi</b> untuk pembelajaran edukasi, bukan diagnosis medis sungguhan.</span></div>
+
+    <div class="modal-actions">
+      <button class="btn btn-lg" id="toQuestionBtn">PILIH KESIMPULAN ${I.arrowR}</button>
+    </div>
+  `, false);
+  $('toQuestionBtn').addEventListener('click', () => { AudioFX.click(); openQuestionModal(); });
+}
+
+function openQuestionModal() {
+  const m = MISSIONS[state.activeMission];
+  state.chosenAnswer = null;
+  openModal(`
+    <div class="eyebrow">${I.target} Evaluasi Misi 0${state.activeMission + 1}</div>
+    <h2>Pilih Kesimpulan Terbaik</h2>
+    <p>${m.question}</p>
+    <div class="choice-list">
+      ${m.choices.map((ch, i) => `
+        <button type="button" class="choice-btn" data-choice="${i}">
+          <span class="choice-key">${String.fromCharCode(65 + i)}</span>
+          <span>${ch}</span>
+        </button>
+      `).join('')}
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="backToAnalysisBtn">${I.arrowL} Lihat Analisis</button>
+      <button class="btn btn-lg" id="submitAnswerBtn" disabled>KIRIM JAWABAN</button>
+    </div>
+  `, false);
+
+  document.querySelectorAll('[data-choice]').forEach(btn => btn.addEventListener('click', () => {
+    AudioFX.click();
+    state.chosenAnswer = Number(btn.dataset.choice);
+    document.querySelectorAll('[data-choice]').forEach(b => b.classList.toggle('selected', Number(b.dataset.choice) === state.chosenAnswer));
+    $('submitAnswerBtn').disabled = false;
+  }));
+  $('backToAnalysisBtn').addEventListener('click', () => { AudioFX.click(); openForwardChainingModal(); });
+  $('submitAnswerBtn').addEventListener('click', submitMissionAnswer);
+}
+
+function submitMissionAnswer() {
+  if (state.chosenAnswer === null) return;
+  const m = MISSIONS[state.activeMission];
+  const ok = state.chosenAnswer === m.answer;
+  const score = ok ? 100 : 60;
+  state.scores[state.activeMission] = score;
+  state.patientHappy = true;
+  spawnSparkles({ x: 2.45, y: 1.2, z: -3.45 }, ok ? 26 : 12);
+  if (ok) { AudioFX.correct(); launchConfetti(34); } else AudioFX.retry();
+
+  const nextM = state.activeMission < 2 ? MISSIONS[state.activeMission + 1] : null;
+  openModal(`
+    <div class="result-center">
+      <div class="award-emblem ${ok ? '' : 'info'}">${ok ? I.award : I.info}</div>
+      <div class="eyebrow">Misi 0${state.activeMission + 1} Selesai · ${m.title}</div>
+      <h2>${ok ? 'Hebat, ' : 'Tetap semangat, '}Dokter ${esc(state.playerName)}!</h2>
+      <div class="score-display"><span id="missionScoreAnim">0</span><small> / 100</small></div>
+      <p>${ok ? 'Kesimpulan edukasimu sesuai dengan analisis Forward Chaining.' : 'Jawaban belum tepat, tetapi kamu sudah menyelesaikan seluruh pemeriksaan dengan baik.'}</p>
+      ${nextM ? `<div class="unlock-strip">${I.unlock} Misi ${state.activeMission + 2} (${nextM.title}) telah terbuka</div>` : ''}
+      <div class="explain-panel">
+        <div class="eyebrow" style="margin-bottom:4px;color:#1D7698">Penjelasan Edukasi</div>
+        ${m.explain}
+        <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(46,163,204,0.2);font-weight:700;color:var(--navy)">
+          Total skor sementara: ${totalScore()} / 300
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-lg" id="afterMissionBtn">${state.activeMission === 2 ? `${I.trophy} LIHAT HASIL AKHIR` : `LANJUTKAN ${I.arrowR}`}</button>
+      </div>
+    </div>
+  `, false);
+  animateCounter($('missionScoreAnim'), score, 760);
+
+  $('afterMissionBtn').addEventListener('click', () => {
+    AudioFX.click();
+    if (state.activeMission === 2) openFinalModal();
+    else { closeModal(); switchScreen('missions'); }
+  });
+}
+
+function openFinalModal() {
+  const total = totalScore();
+  const rank = getRank(total);
+  AudioFX.fanfare(); launchConfetti(58);
+  const msg = total >= 270
+    ? `Luar biasa, Dokter ${state.playerName}! Kamu sangat teliti mengumpulkan gejala dan tepat menerapkan penalaran Forward Chaining.`
+    : total >= 240
+    ? `Kerja bagus, Dokter ${state.playerName}! Seluruh pasien berhasil dibantu dengan analisis yang terstruktur.`
+    : `Terima kasih, Dokter ${state.playerName}! Terus berlatih agar ketelitian analisismu semakin berkembang.`;
+
+  openModal(`
+    <div class="result-center">
+      <div class="award-emblem">${I.trophy}</div>
+      <div class="eyebrow">Seluruh Misi Selesai · ${completedCount()} / 3</div>
+      <h2>Selamat, Dokter ${esc(state.playerName)}!</h2>
+      <div class="score-display"><span id="finalScoreAnim">0</span><small> / 300</small></div>
+      <div class="rank-chip">${I.star} ${rank}</div>
+      <p>${msg}</p>
+      <div class="breakdown-list">
+        ${MISSIONS.map((m, i) => {
+          const s = state.scores[i] || 0;
+          return `
+            <div class="breakdown-row">
+              <div><strong>Misi ${i + 1} — ${m.title}</strong><small>Pasien: ${m.patientName} · Level ${m.level}</small></div>
+              <div class="breakdown-score">${s}/100</div>
+              <div class="breakdown-track"><span style="width:0%" data-w="${s}%"></span></div>
+            </div>`;
+        }).join('')}
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="finalHomeBtn">${I.home} Halaman Utama</button>
+        <button class="btn btn-gold btn-lg" id="replayAllBtn">${I.rotate} MAIN ULANG</button>
+      </div>
+    </div>
+  `, false);
+
+  animateCounter($('finalScoreAnim'), total, 980);
+  setTimeout(() => document.querySelectorAll('.breakdown-track span').forEach(b => b.style.width = b.dataset.w), 140);
+
+  $('replayAllBtn').addEventListener('click', () => {
+    AudioFX.click(); state.scores = [null, null, null]; state.workingMemory = []; state.checkedIndices = [];
+    closeModal(); switchScreen('missions'); showToast(`Ayo bermain lagi, Dokter ${esc(state.playerName)}!`, 'success');
+  });
+  $('finalHomeBtn').addEventListener('click', () => {
+    AudioFX.click(); state.scores = [null, null, null]; state.workingMemory = []; state.checkedIndices = [];
+    closeModal(); switchScreen('start');
+  });
+}
+
+/* ============================================================================
+   12. INPUT CONTROLLER & BOOT
+============================================================================ */
+function setupInputs() {
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    keys[e.code] = true;
+    if (e.code === 'KeyE' && !e.repeat) interactByKey();
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  let drag = false, lx = 0, ly = 0;
+  const sc = $('scene');
+  sc.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && joy.active) return; drag = true; lx = e.clientX; ly = e.clientY; });
+  window.addEventListener('pointermove', e => {
+    if (!drag || state.modalOpen || e.pointerId === joy.id) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+    if (state.screen === 'play') {
+      state.yaw -= dx * 0.0052;
+      state.pitch = THREE.MathUtils.clamp(state.pitch + dy * 0.0036, 0.06, 0.78);
+    } else if (state.screen === 'start') orbitAngle -= dx * 0.0045;
+  });
+  window.addEventListener('pointerup', () => drag = false);
+  window.addEventListener('pointercancel', () => drag = false);
+
+  sc.addEventListener('wheel', e => {
+    if (state.screen !== 'play' || state.modalOpen) return;
+    state.camDist = THREE.MathUtils.clamp(state.camDist + e.deltaY * 0.004, 4.6, 10.8);
+  }, { passive: true });
+
+  // Virtual Joystick
+  const jz = $('joystickZone'), jk = $('joystickKnob'), jr = 36;
+  const updJoy = (cx0, cy0) => {
+    const r = jz.getBoundingClientRect();
+    let dx = cx0 - (r.left + r.width / 2), dy = cy0 - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy);
+    if (d > jr) { dx = (dx / d) * jr; dy = (dy / d) * jr; }
+    joy.x = dx / jr; joy.y = dy / jr;
+    jk.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  };
+  const rstJoy = () => { joy.active = false; joy.x = 0; joy.y = 0; joy.id = null; jk.style.transform = 'translate(-50%, -50%)'; };
+  jz.addEventListener('pointerdown', e => { e.stopPropagation(); joy.active = true; joy.id = e.pointerId; jz.setPointerCapture(e.pointerId); updJoy(e.clientX, e.clientY); });
+  jz.addEventListener('pointermove', e => { if (joy.active && e.pointerId === joy.id) updJoy(e.clientX, e.clientY); });
+  jz.addEventListener('pointerup', e => { if (e.pointerId === joy.id) rstJoy(); });
+  jz.addEventListener('pointercancel', rstJoy);
+
+  // Clean event bindings
+  $('startGameBtn').addEventListener('click', openNameModal);
+  $('startGuideBtn').addEventListener('click', openGuideModal);
+  $('hubGuideBtn').addEventListener('click', openGuideModal);
+  $('hudGuideBtn').addEventListener('click', openGuideModal);
+  ['heroSoundBtn', 'hubSoundBtn', 'hudSoundBtn'].forEach(id => $(id).addEventListener('click', () => AudioFX.toggle()));
+  $('backToStartBtn').addEventListener('click', () => { AudioFX.click(); switchScreen('start'); });
+  $('hudMissionsBtn').addEventListener('click', () => { AudioFX.click(); clearTimeout(state.autoOpenTimer); closeModal(); switchScreen('missions'); });
+  $('viewFinalBtn').addEventListener('click', () => { AudioFX.click(); openFinalModal(); });
+  $('examBtn').addEventListener('click', performExam);
+  $('interactBtn').addEventListener('click', performExam);
+  $('mobileExamBtn').addEventListener('click', performExam);
+  $('mobileSprintBtn').addEventListener('click', () => {
+    state.sprintMobile = !state.sprintMobile;
+    $('mobileSprintBtn').classList.toggle('active', state.sprintMobile);
+    AudioFX.click();
+  });
+  $('panelCollapseBtn').addEventListener('click', () => {
+    const p = $('examPanel'); p.classList.toggle('collapsed');
+    $('panelCollapseBtn').textContent = p.classList.contains('collapsed') ? '+' : '−';
+  });
+  $('retryLoadBtn').addEventListener('click', () => location.reload());
+}
+
+async function init() {
+  hydrateStaticIcons();
+  setupInputs();
+  try {
+    THREE = await loadThree();
+    buildWorld();
+    animate();
+    setTimeout(() => switchScreen('start'), 550);
+  } catch (err) {
+    console.error('Gagal memuat Dokter Cilik 3D:', err);
+    document.querySelector('.loader-track').style.display = 'none';
+    $('webglError').style.display = 'block';
+  }
+}
+
+init();
+</script>
+</body>
+</html>
